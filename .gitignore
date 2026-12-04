@@ -27,6 +27,9 @@ tests/unit/test_urcu_multiflavor_single_unit
 tests/unit/test_urcu_multiflavor_single_unit_cxx
 tests/unit/test_urcu_multiflavor_single_unit_dynlink
 tests/unit/test_urcu_multiflavor_single_unit_dynlink_cxx
+tests/unit/test_urcu_sync_in_read_mb
+tests/unit/test_urcu_sync_in_read_memb
+tests/unit/test_urcu_sync_in_read_bp
 tests/unit/get_cpu_mask_from_sysfs
 tests/unit/get_cpu_mask_from_sysfs_cxx
 tests/unit/get_max_cpuid_from_sysfs

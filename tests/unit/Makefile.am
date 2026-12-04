@@ -39,7 +39,10 @@ noinst_PROGRAMS = \
 	test_build \
 	test_build_cxx \
 	test_build_dynlink \
-	test_build_dynlink_cxx
+	test_build_dynlink_cxx \
+	test_urcu_sync_in_read_mb \
+	test_urcu_sync_in_read_memb \
+	test_urcu_sync_in_read_bp
 
 dist_noinst_SCRIPTS = \
 	test_get_cpu_mask_from_sysfs \
@@ -76,7 +79,10 @@ TESTS = \
 	test_build \
 	test_build_cxx \
 	test_build_dynlink \
-	test_build_dynlink_cxx
+	test_build_dynlink_cxx \
+	test_urcu_sync_in_read_mb \
+	test_urcu_sync_in_read_memb \
+	test_urcu_sync_in_read_bp
 
 noinst_HEADERS = test_urcu_multiflavor.h
 
@@ -201,3 +207,15 @@ test_build_dynlink_cxx_SOURCES = \
 	test_build_cxx.cpp
 test_build_dynlink_cxx_CXXFLAGS = -DDYNAMIC_LINK_TEST $(AM_CXXFLAGS)
 test_build_dynlink_cxx_LDADD = $(URCU_LIB) $(URCU_COMMON_LIB) $(URCU_CDS_LIB) $(TAP_LIB)
+
+test_urcu_sync_in_read_mb_SOURCES = test_urcu_sync_in_read.c
+test_urcu_sync_in_read_mb_CFLAGS = -DTEST_FLAVOR_MB $(AM_CFLAGS)
+test_urcu_sync_in_read_mb_LDADD = $(URCU_MB_LIB) $(TAP_LIB)
+
+test_urcu_sync_in_read_memb_SOURCES = test_urcu_sync_in_read.c
+test_urcu_sync_in_read_memb_CFLAGS = -DTEST_FLAVOR_MEMB $(AM_CFLAGS)
+test_urcu_sync_in_read_memb_LDADD = $(URCU_LIB) $(TAP_LIB)
+
+test_urcu_sync_in_read_bp_SOURCES = test_urcu_sync_in_read.c
+test_urcu_sync_in_read_bp_CFLAGS = -DTEST_FLAVOR_BP $(AM_CFLAGS)
+test_urcu_sync_in_read_bp_LDADD = $(URCU_BP_LIB) $(TAP_LIB)
