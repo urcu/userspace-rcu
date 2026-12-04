@@ -65,6 +65,11 @@ wait for RCU read-side critical sections that have not yet
 started: this is not a reader-writer lock. The duration
 actually waited is called an RCU grace period.
 
+With the `mb`, `memb` and `bp` flavors, `synchronize_rcu()` must not
+be called from within an RCU read-side critical section. The grace
+period would wait for the caller's own critical section, so the call
+would never return. Debug builds (`--enable-rcu-debug`) abort instead.
+
 
 ```c
 struct urcu_gp_poll_state start_poll_synchronize_rcu(void);
@@ -133,6 +138,12 @@ returns. `rcu_barrier()` should never be called from a `call_rcu()`
 thread. This function can be used, for instance, to ensure that
 all memory reclaim involving a shared object has completed
 before allowing `dlclose()` of this shared object to complete.
+
+With the `mb`, `memb` and `bp` flavors, `rcu_barrier()` must not be
+called from within an RCU read-side critical section. Debug builds
+(`--enable-rcu-debug`) abort on such a call. Release builds print an
+error once and return without waiting, so callbacks may still be
+pending.
 
 
 ```c

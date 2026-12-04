@@ -249,6 +249,12 @@ protected pointer.
 After, `urcu_<flavor>_synchronize_rcu()` must be called. When it
 returns, the old values are not in usage anymore.
 
+With `liburcu-memb`, `liburcu-mb` and `liburcu-bp`, do _not_ call
+`urcu_<flavor>_synchronize_rcu()` from within a read-side critical
+section. The grace period would wait for the caller's own critical
+section, so the call would never return. Debug builds
+(`--enable-rcu-debug`) abort instead.
+
 As an alternative to `urcu_<flavor>_synchronize_rcu()`,
 it is also possible to use the urcu polling mechanism to wait for a
 grace period to elapse. This can be done by using
@@ -269,7 +275,9 @@ the grace period has completed, false otherwise.
     a grace period.  Do _not_ use `urcu_<flavor>_defer_rcu()` within a
     read-side critical section, because it may call
     `urcu_<flavor>_synchronize_rcu()` if the thread queue is full.  This
-    can lead to deadlock or worse.
+    can lead to deadlock or worse. With `liburcu-memb`, `liburcu-mb`
+    and `liburcu-bp`, debug builds (`--enable-rcu-debug`) abort on such
+    a call. They abort even when the queue is not full.
   - Requires that `urcu_<flavor>_defer_barrier()` must be called in
     library destructor if a library queues callbacks and is expected to
     be unloaded with `dlclose()`.
@@ -387,6 +395,9 @@ For always-on debugging self-checks:
 For fine grained enabling of debugging self-checks, build
 userspace-rcu with `DEBUG_RCU` defined and compile dependent
 applications with `DEBUG_RCU` defined when necessary.
+
+The self-checks use `assert()`. Building userspace-rcu with `NDEBUG`
+defined disables them, even with `--enable-rcu-debug`.
 
 Warning: Enabling this feature result in a performance penalty.
 

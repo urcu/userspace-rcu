@@ -126,6 +126,12 @@ extern void *urcu_bp_set_pointer_sym(void **p, void *v);
 
 #endif /* !_LGPL_SOURCE */
 
+/*
+ * Do not call this function from within a read-side critical section.
+ * The grace period would wait for the caller's own critical section,
+ * so the call would never return. Debug builds (--enable-rcu-debug)
+ * abort instead.
+ */
 extern void urcu_bp_synchronize_rcu(void);
 
 /*

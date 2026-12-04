@@ -32,6 +32,8 @@ extern "C" {
  *
  * *NEVER* use defer_rcu() within a RCU read-side critical section, because this
  * primitive need to call synchronize_rcu() if the thread queue is full.
+ * With the mb, memb and bp flavors, debug builds (--enable-rcu-debug)
+ * abort on such a call. They abort even when the queue is not full.
  */
 
 extern void defer_rcu(void (*fct)(void *p), void *p);

@@ -76,6 +76,12 @@ void call_rcu_before_fork(void);
 void call_rcu_after_fork_parent(void);
 void call_rcu_after_fork_child(void);
 
+/*
+ * With the mb, memb and bp flavors, do not call rcu_barrier() from
+ * within a read-side critical section. Debug builds (--enable-rcu-debug)
+ * abort on such a call. Release builds print an error once and return
+ * without waiting, so callbacks may still be pending.
+ */
 void rcu_barrier(void);
 
 #ifdef __cplusplus
