@@ -32,6 +32,15 @@
 #include "urcu-utils.h"
 #include "compat-smp.h"
 
+/*
+ * No check for QSBR. An online thread counts as being in a read-side
+ * critical section, but synchronize_rcu() and rcu_barrier() put it offline
+ * while they wait. They never wait for their own caller.
+ */
+#ifndef urcu_assert_not_in_read_side
+# define urcu_assert_not_in_read_side()	do { } while (0)
+#endif
+
 #define SET_AFFINITY_CHECK_PERIOD		(1U << 8)	/* 256 */
 #define SET_AFFINITY_CHECK_PERIOD_MASK		(SET_AFFINITY_CHECK_PERIOD - 1)
 
@@ -904,9 +913,11 @@ void rcu_barrier(void)
 	if (was_online)
 		rcu_thread_offline();
 	/*
-	 * Calling a rcu_barrier() within a RCU read-side critical
-	 * section is an error.
+	 * Calling rcu_barrier() from within a read-side critical section
+	 * is an error. Debug builds abort. Release builds print an error
+	 * once and return without waiting.
 	 */
+	urcu_assert_not_in_read_side();
 	if (_rcu_read_ongoing()) {
 		static int warned = 0;
 

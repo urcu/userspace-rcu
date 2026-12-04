@@ -39,6 +39,15 @@
 #include "urcu-utils.h"
 
 /*
+ * No check for QSBR. An online thread counts as being in a read-side
+ * critical section, but synchronize_rcu() and rcu_barrier() put it offline
+ * while they wait. They never wait for their own caller.
+ */
+#ifndef urcu_assert_not_in_read_side
+# define urcu_assert_not_in_read_side()	do { } while (0)
+#endif
+
+/*
  * Number of entries in the per-thread defer queue. Must be power of 2.
  */
 #define DEFER_QUEUE_SIZE	(1 << 12)
@@ -389,6 +398,12 @@ static void *thr_defer(void *args __attribute__((__unused__)))
 
 void defer_rcu(void (*fct)(void *p), void *p)
 {
+	/*
+	 * Check on every call, even though only a full queue makes
+	 * defer_rcu() wait for a grace period. The error then shows without
+	 * a full queue.
+	 */
+	urcu_assert_not_in_read_side();
 	_defer_rcu(fct, p);
 }
 

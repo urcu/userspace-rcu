@@ -55,6 +55,12 @@
  */
 #define RCU_QS_ACTIVE_ATTEMPTS 100
 
+/*
+ * Abort a debug build if the caller is within its own read-side critical
+ * section. A grace period would wait for that section and never end.
+ */
+#define urcu_assert_not_in_read_side()	urcu_assert_debug(!_rcu_read_ongoing())
+
 /* If the headers do not support membarrier system call, fall back on RCU_MB */
 #ifdef __NR_membarrier
 # define membarrier(...)		syscall(__NR_membarrier, __VA_ARGS__)
@@ -342,6 +348,8 @@ void synchronize_rcu(void)
 	CDS_LIST_HEAD(qsreaders);
 	DEFINE_URCU_WAIT_NODE(wait, URCU_WAIT_WAITING);
 	struct urcu_waiters waiters;
+
+	urcu_assert_not_in_read_side();
 
 	/*
 	 * Add ourself to gp_waiters queue of threads awaiting to wait

@@ -41,6 +41,17 @@
 #include <urcu/urcu-bp.h>
 #define _LGPL_SOURCE
 
+/*
+ * Abort a debug build if the caller is within its own read-side critical
+ * section. A grace period would wait for that section and never end.
+ *
+ * Read the TLS directly. _urcu_bp_read_ongoing() would register an
+ * unregistered caller, and a debug check must not have side effects.
+ */
+#define urcu_assert_not_in_read_side()					\
+	urcu_assert_debug(!URCU_TLS(urcu_bp_reader)			\
+		|| !(URCU_TLS(urcu_bp_reader)->ctr & URCU_BP_GP_CTR_NEST_MASK))
+
 #ifndef MAP_ANONYMOUS
 #define MAP_ANONYMOUS MAP_ANON
 #endif
@@ -272,6 +283,8 @@ void urcu_bp_synchronize_rcu(void)
 	CDS_LIST_HEAD(qsreaders);
 	sigset_t newmask, oldmask;
 	int ret;
+
+	urcu_assert_not_in_read_side();
 
 	ret = sigfillset(&newmask);
 	urcu_posix_assert(!ret);
