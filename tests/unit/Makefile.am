@@ -24,6 +24,7 @@ noinst_PROGRAMS = \
 	test_get_max_cpuid_from_mask_cxx \
 	test_get_possible_cpus_array_len \
 	test_get_possible_cpus_array_len_cxx \
+	test_lfht_alloc \
 	test_rculfhash_count \
 	test_uatomic \
 	test_uatomic_cxx \
@@ -60,6 +61,7 @@ TESTS = \
 	test_get_max_cpuid_from_sysfs_cxx \
 	test_get_possible_cpus_array_len \
 	test_get_possible_cpus_array_len_cxx \
+	test_lfht_alloc \
 	test_rculfhash_count \
 	test_uatomic \
 	test_uatomic_cxx \
@@ -117,6 +119,9 @@ test_get_possible_cpus_array_len_LDADD = $(TAP_LIB)
 
 test_get_possible_cpus_array_len_cxx_SOURCES = test_get_possible_cpus_array_len_cxx.cpp
 test_get_possible_cpus_array_len_cxx_LDADD = $(TAP_LIB)
+
+test_lfht_alloc_SOURCES = test_lfht_alloc.c
+test_lfht_alloc_LDADD = $(URCU_MB_LIB) $(URCU_CDS_LIB) $(URCU_COMMON_LIB) $(TAP_LIB)
 
 test_rculfhash_count_SOURCES = test_rculfhash_count.c
 test_rculfhash_count_LDADD = $(URCU_LIB) $(URCU_CDS_LIB) $(TAP_LIB)

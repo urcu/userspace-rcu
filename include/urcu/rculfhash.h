@@ -70,6 +70,10 @@ struct cds_lfht_iter {
 
 /*
  * cds_lfht_alloc: Callbacks if we want to use custom memory allocator.
+ *
+ * aligned_alloc may be NULL, or return NULL.  The hash table then gets
+ * an aligned area out of a larger calloc() block.  free() must accept
+ * the blocks of every callback, aligned_alloc included.
  */
 struct cds_lfht_alloc {
 	void *(*malloc)(void *state, size_t size);
@@ -245,7 +249,8 @@ struct cds_lfht *cds_lfht_new_flavor(unsigned long init_size,
  * @flavor: Flavor of liburcu to use to synchronize the hash table
  * @alloc: Custom memory allocator for hash table memory management.
  *         NULL for default. If a custom allocator is used, then
- *         the whole interface of struct cds_lfht_alloc must be implemented.
+ *         the whole interface of struct cds_lfht_alloc must be implemented,
+ *         except aligned_alloc, which is optional.
  * @attr: Optional resize worker thread attributes. NULL for default.
  *
  * Return NULL on error.

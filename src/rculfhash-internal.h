@@ -82,6 +82,8 @@ struct cds_lfht {
 	unsigned long resize_target;
 	int resize_initiated;
 	struct urcu_work destroy_work;
+	/* Start of the block which holds split_count, for free(). */
+	void *split_count_mem;
 
 	/*
 	 * Variables needed for add and remove fast-paths.

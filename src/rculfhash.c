@@ -252,6 +252,7 @@
 #include <stdlib.h>
 
 #include "compat-getcpu.h"
+#include <urcu/align.h>
 #include <urcu/assert.h>
 #include <urcu/pointer.h>
 #include <urcu/call-rcu.h>
@@ -711,18 +712,49 @@ void alloc_split_items_count(struct cds_lfht *ht)
 	urcu_posix_assert(split_count_mask >= 0);
 
 	if (ht->flags & CDS_LFHT_ACCOUNTING) {
-		ht->split_count = ht->alloc->calloc(ht->alloc->state, split_count_mask + 1,
-					sizeof(struct ht_items_count));
-		urcu_posix_assert(ht->split_count);
+		size_t size = (split_count_mask + 1) * sizeof(struct ht_items_count);
+		void *mem;
+
+		/*
+		 * struct ht_items_count is cache-line aligned, which calloc()
+		 * does not guarantee.  The aligned_alloc callback is optional.
+		 * Without it, or if it returns NULL, align the array inside a
+		 * larger calloc() block.
+		 */
+		mem = NULL;
+		if (ht->alloc->aligned_alloc)
+			mem = ht->alloc->aligned_alloc(ht->alloc->state,
+					CAA_CACHE_LINE_SIZE, size);
+		if (mem) {
+			memset(mem, 0, size);
+			ht->split_count = mem;
+		} else {
+			/*
+			 * The block can start anywhere in a cache line.
+			 * Reserve room to move the array to the next one: at
+			 * most a cache line minus one byte.
+			 */
+			mem = ht->alloc->calloc(ht->alloc->state, 1,
+					size + CAA_CACHE_LINE_SIZE - 1);
+			urcu_posix_assert(mem);
+			ht->split_count = CAA_PTR_ALIGN(mem, CAA_CACHE_LINE_SIZE);
+		}
+		ht->split_count_mem = mem;
 	} else {
 		ht->split_count = NULL;
+		ht->split_count_mem = NULL;
 	}
 }
 
 static
 void free_split_items_count(struct cds_lfht *ht)
 {
-	poison_free(ht->alloc, ht->split_count);
+#ifdef POISON_FREE
+	if (ht->split_count)
+		memset(ht->split_count, 0x42,
+			(split_count_mask + 1) * sizeof(struct ht_items_count));
+#endif
+	ht->alloc->free(ht->alloc->state, ht->split_count_mem);
 }
 
 static
