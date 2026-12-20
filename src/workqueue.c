@@ -272,9 +272,11 @@ struct urcu_workqueue *urcu_workqueue_create(unsigned long flags,
 	int ret;
 	sigset_t newmask, oldmask;
 
-	workqueue = malloc(sizeof(*workqueue));
-	if (workqueue == NULL)
-		urcu_die(errno);
+	/* malloc() does not guarantee the cache-line alignment of the type. */
+	ret = posix_memalign((void **) &workqueue, CAA_CACHE_LINE_SIZE,
+			sizeof(*workqueue));
+	if (ret)
+		urcu_die(ret);
 	memset(workqueue, '\0', sizeof(*workqueue));
 	cds_wfcq_init(&workqueue->cbs_head, &workqueue->cbs_tail);
 	workqueue->qlen = 0;
