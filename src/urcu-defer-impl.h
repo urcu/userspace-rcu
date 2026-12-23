@@ -19,6 +19,7 @@
 #include <pthread.h>
 #include <stdio.h>
 #include <signal.h>
+#include <stdbool.h>
 #include <string.h>
 #include <errno.h>
 #include <poll.h>
@@ -171,9 +172,9 @@ static unsigned long rcu_defer_num_callbacks(void)
 }
 
 /*
- * Defer thread waiting. Single thread.
+ * Defer thread waiting. Single thread. Return false if the thread must stop.
  */
-static void wait_defer(void)
+static bool wait_defer(void)
 {
 	uatomic_dec(&defer_thread_futex);
 	/* Write futex before read queue */
@@ -181,7 +182,7 @@ static void wait_defer(void)
 	cmm_smp_mb();
 	if (uatomic_load(&defer_thread_stop)) {
 		uatomic_store(&defer_thread_futex, 0);
-		pthread_exit(0);
+		return false;
 	}
 	if (rcu_defer_num_callbacks()) {
 		cmm_smp_mb();	/* Read queue before write futex */
@@ -204,7 +205,7 @@ static void wait_defer(void)
 			switch (errno) {
 			case EAGAIN:
 				/* Value already changed. */
-				return;
+				return true;
 			case EINTR:
 				/* Retry if interrupted by signal. */
 				break;	/* Get out of switch. Check again. */
@@ -214,6 +215,7 @@ static void wait_defer(void)
 			}
 		}
 	}
+	return true;
 }
 
 /*
@@ -384,7 +386,8 @@ static void *thr_defer(void *args __attribute__((__unused__)))
 		 * to perform whatsoever. Aims at saving laptop battery life by
 		 * leaving the processor in sleep state when idle.
 		 */
-		wait_defer();
+		if (!wait_defer())
+			break;
 		/* Sleeping after wait_defer to let many callbacks enqueue */
 		(void) poll(NULL,0,100);	/* wait for 100ms */
 		rcu_defer_barrier();

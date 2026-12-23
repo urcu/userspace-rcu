@@ -11,6 +11,10 @@
 #include <pthread.h>
 #include <semaphore.h>
 #include <stdlib.h>
+#include <sys/resource.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 #include <urcu.h>
 #include <urcu/defer.h>
@@ -101,11 +105,41 @@ static void test_barrier_unregister(void)
 		abort();
 }
 
+/*
+ * Stop the defer thread in a process which cannot open files. Use a child
+ * process, so that the limit and an abort do not affect the other tests.
+ */
+static void test_stop_without_fd(void)
+{
+	struct rlimit limit = { 0, 0 };
+	int status = -1;
+	pid_t pid;
+
+	pid = fork();
+	if (!pid) {
+		if (rcu_defer_register_thread() ||
+				setrlimit(RLIMIT_NOFILE, &limit))
+			_exit(1);
+		rcu_defer_unregister_thread();
+		_exit(0);
+	}
+	ok(pid > 0 && waitpid(pid, &status, 0) == pid &&
+		WIFEXITED(status) && !WEXITSTATUS(status),
+		"The defer thread stops without a free file descriptor");
+}
+
 int main(void)
 {
 	int i;
 
-	plan_tests(2 * NR_REGISTER + 1);
+	plan_tests(2 * NR_REGISTER + 2);
+
+	/*
+	 * Keep this test first. If this process loads libgcc_s.so.1 before
+	 * the fork, the child inherits it. The test then passes even if the
+	 * defer thread needs this library to exit.
+	 */
+	test_stop_without_fd();
 
 	rcu_register_thread();
 	for (i = 1; i <= NR_REGISTER; i++) {
