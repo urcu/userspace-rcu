@@ -499,7 +499,7 @@ static void call_rcu_data_init(struct call_rcu_data **crdpp,
 	crdp->affinity_init = false;
 	rcu_set_pointer(crdpp, crdp);
 
-	ret = sigfillset(&newmask);
+	ret = urcu_thread_sigmask_init(&newmask);
 	urcu_posix_assert(!ret);
 	ret = pthread_sigmask(SIG_BLOCK, &newmask, &oldmask);
 	urcu_posix_assert(!ret);

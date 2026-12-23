@@ -1346,7 +1346,7 @@ void partition_resize_helper(struct cds_lfht *ht, unsigned long i,
 		goto fallback;
 	}
 
-	ret = sigfillset(&newmask);
+	ret = urcu_thread_sigmask_init(&newmask);
 	urcu_posix_assert(!ret);
 	ret = pthread_sigmask(SIG_BLOCK, &newmask, &oldmask);
 	urcu_posix_assert(!ret);

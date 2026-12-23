@@ -29,6 +29,7 @@
 #include <urcu/tls-compat.h>
 #include <urcu/ref.h>
 #include "urcu-die.h"
+#include "urcu-utils.h"
 
 #include "workqueue.h"
 
@@ -294,7 +295,7 @@ struct urcu_workqueue *urcu_workqueue_create(unsigned long flags,
 	workqueue->loop_count = 0;
 	cmm_smp_mb();  /* Structure initialized before pointer is planted. */
 
-	ret = sigfillset(&newmask);
+	ret = urcu_thread_sigmask_init(&newmask);
 	urcu_posix_assert(!ret);
 	ret = pthread_sigmask(SIG_BLOCK, &newmask, &oldmask);
 	urcu_posix_assert(!ret);
@@ -481,7 +482,7 @@ void urcu_workqueue_create_worker(struct urcu_workqueue *workqueue)
 	workqueue->flags &= ~URCU_WORKQUEUE_PAUSE;
 	workqueue->tid = 0;
 
-	ret = sigfillset(&newmask);
+	ret = urcu_thread_sigmask_init(&newmask);
 	urcu_posix_assert(!ret);
 	ret = pthread_sigmask(SIG_BLOCK, &newmask, &oldmask);
 	urcu_posix_assert(!ret);

@@ -320,6 +320,20 @@ between thread creation and calls to `urcu_<flavor>_register_thread()`,
 because a signal handler nesting on an unregistered thread would not be
 allowed to call `urcu_<flavor>_read_lock()`.
 
+A signal handler can also run in a thread created by the library. These
+threads block all signals, except `SIGBUS`, `SIGFPE`, `SIGILL`,
+`SIGSEGV`, `SIGSYS` and `SIGTRAP`. They block one of these six signals
+only if the thread which creates them blocks it. An application which
+reads one of them with `signalfd(2)` must therefore block it before the
+library creates its threads.
+
+Some of these threads run application code while they are not
+registered, for example the `urcu_<flavor>_defer_rcu()` callbacks. A
+handler for one of these six signals must therefore not call
+`urcu_<flavor>_read_lock()` when it runs in a thread created by the
+library. This does not apply to `liburcu-bp`, which registers threads
+automatically.
+
 Read-side critical sections are _not_ allowed in a signal handler with
 `liburcu-qsbr`, unless signals are disabled explicitly around each
 `urcu_qsbr_quiescent_state()` calls, when threads are put offline and around

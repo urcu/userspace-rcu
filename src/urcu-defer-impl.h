@@ -443,7 +443,7 @@ static void start_defer_thread(void)
 	int ret;
 	sigset_t newmask, oldmask;
 
-	ret = sigfillset(&newmask);
+	ret = urcu_thread_sigmask_init(&newmask);
 	urcu_posix_assert(!ret);
 	ret = pthread_sigmask(SIG_BLOCK, &newmask, &oldmask);
 	urcu_posix_assert(!ret);

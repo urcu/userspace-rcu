@@ -9,6 +9,8 @@
  * Userspace RCU library internal utils
  */
 
+#include <signal.h>
+
 #include <urcu/config.h>
 
 #define urcu_stringify(a) _urcu_stringify(a)
@@ -27,5 +29,30 @@
 		type __min2 = (y);              	\
 		__min1 <= __min2 ? __min1: __min2;	\
 	})
+
+/*
+ * Initialize @mask with the signals to block in the threads created by the
+ * library. Return 0 on success, -1 on error.
+ *
+ * The caller must apply @mask with SIG_BLOCK before it creates the thread. The
+ * thread then also blocks the signals which the caller already blocks.
+ *
+ * Block the signals sent to the process, so that they are delivered to the
+ * threads of the application, or to its signalfd.
+ *
+ * Do not block the synchronous signals, which the kernel sends to a thread
+ * because of what it executes, such as an invalid memory access. If the thread
+ * blocks such a signal, the kernel kills the process without running the
+ * handler of the application.
+ */
+static inline int urcu_thread_sigmask_init(sigset_t *mask)
+{
+	if (sigfillset(mask) || sigdelset(mask, SIGBUS) ||
+			sigdelset(mask, SIGFPE) || sigdelset(mask, SIGILL) ||
+			sigdelset(mask, SIGSEGV) || sigdelset(mask, SIGSYS) ||
+			sigdelset(mask, SIGTRAP))
+		return -1;
+	return 0;
+}
 
 #endif /* _URCU_UTILS_H */
