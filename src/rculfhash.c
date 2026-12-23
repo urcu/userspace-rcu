@@ -803,16 +803,17 @@ void ht_count_del(struct cds_lfht *ht, unsigned long size, unsigned long hash)
 static
 void check_resize(struct cds_lfht *ht, unsigned long size, uint32_t chain_len)
 {
-	unsigned long count;
+	long count;
 
 	if (!(ht->flags & CDS_LFHT_AUTO_RESIZE))
 		return;
 	count = uatomic_load(&ht->count);
 	/*
 	 * Use bucket-local length for small table expand and for
-	 * environments lacking per-cpu data support.
+	 * environments lacking per-cpu data support. A table with a
+	 * negative count is small.
 	 */
-	if (count >= (1UL << (COUNT_COMMIT_ORDER + split_count_order)))
+	if (count >= (1L << (COUNT_COMMIT_ORDER + split_count_order)))
 		return;
 	if (chain_len > 100)
 		dbg_printf("WARNING: large chain length: %u.\n",

@@ -62,7 +62,11 @@ struct cds_lfht {
 	const struct cds_lfht_alloc *alloc;	/* memory allocator for mm */
 	const struct rcu_flavor_struct *flavor;	/* RCU flavor */
 
-	long count;			/* global approximate item count */
+	/*
+	 * Global approximate item count. It is negative when more deletions
+	 * than additions have been committed to it.
+	 */
+	long count;
 
 	/*
 	 * We need to put the work threads offline (QSBR) when taking this

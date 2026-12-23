@@ -13,6 +13,7 @@ tests/unit/test_build_cxx
 tests/unit/test_build_dynlink
 tests/unit/test_build_dynlink_cxx
 tests/unit/test_defer
+tests/unit/test_rculfhash_count
 tests/unit/test_uatomic
 tests/unit/test_uatomic_cxx
 tests/unit/test_urcu_multiflavor
