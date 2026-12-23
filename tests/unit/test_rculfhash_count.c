@@ -111,7 +111,7 @@ static int wait_grow(struct cds_lfht *ht)
 	int i;
 
 	for (i = 0; i < TIMEOUT_MS; i++) {
-		if (uatomic_load(&ht->size) > 1)
+		if (uatomic_read(&ht->size) > 1)
 			return 1;
 		(void) poll(NULL, 0, 1);
 	}
@@ -140,15 +140,15 @@ int main(void)
 	add_nodes(ht, NR_ADD, NR_ADD);
 	del_nodes(ht, 0, NR_DEL);
 
-	skip_start(uatomic_load(&ht->count) >= 0, 2, "No per-CPU node count");
+	skip_start(uatomic_read(&ht->count) >= 0, 2, "No per-CPU node count");
 	cds_lfht_resize(ht, 1);
-	ok(uatomic_load(&ht->size) == 1, "Table has a single bucket");
+	ok(uatomic_read(&ht->size) == 1, "Table has a single bucket");
 
 	run_on(cpus[0]);
 	add_nodes(ht, nr_nodes, NR_GROW_ADD);
 	nr_nodes += NR_GROW_ADD;
 	ok(wait_grow(ht), "Table grows with a negative node count (%ld)",
-		uatomic_load(&ht->count));
+		uatomic_read(&ht->count));
 	skip_end();
 
 	del_nodes(ht, NR_DEL, nr_nodes - NR_DEL);

@@ -33,7 +33,7 @@ static int wait_callbacks(int nr)
 	int i;
 
 	for (i = 0; i < TIMEOUT_MS; i++) {
-		if (uatomic_load(&nr_called) == nr)
+		if (uatomic_read(&nr_called) == nr)
 			return 1;
 		(void) poll(NULL, 0, 1);
 	}
