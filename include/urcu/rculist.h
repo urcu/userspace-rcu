@@ -57,7 +57,11 @@ static inline
 void cds_list_del_rcu(struct cds_list_head *elem)
 {
 	elem->next->prev = elem->prev;
-	uatomic_store(&elem->prev->next, elem->next);
+	/*
+	 * Publish the next element: readers now reach it through this
+	 * pointer, and no longer through @elem.
+	 */
+	rcu_assign_pointer(elem->prev->next, elem->next);
 }
 
 /*
