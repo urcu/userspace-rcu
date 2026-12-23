@@ -38,6 +38,7 @@ tests/unit/test_get_max_cpuid_from_mask
 tests/unit/test_get_max_cpuid_from_mask_cxx
 tests/unit/test_get_possible_cpus_array_len
 tests/unit/test_get_possible_cpus_array_len_cxx
+tests/unit/test_hlist
 
 tests/utils/libtap.a
 tests/utils/env.sh

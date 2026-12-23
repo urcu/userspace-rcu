@@ -65,7 +65,12 @@ void cds_hlist_del(struct cds_hlist_node *elem)
 {
 	if (elem->next)
 		elem->next->prev = elem->prev;
-	elem->prev->next = elem->next;
+	/*
+	 * elem->prev can point to the list head, which has another type. The
+	 * next pointer is the first member of both types. Store through a
+	 * pointer to this member, to comply with strict aliasing.
+	 */
+	*(struct cds_hlist_node **) elem->prev = elem->next;
 }
 
 #define cds_hlist_for_each(pos, head) \
