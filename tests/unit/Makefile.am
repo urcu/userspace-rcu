@@ -88,7 +88,7 @@ test_arch_SOURCES = test_arch.c
 test_arch_LDADD = $(URCU_COMMON_LIB) $(TAP_LIB)
 
 test_arch_cxx_SOURCES = test_arch_cxx.cpp
-test_arch_cxx_LDADD = $(URCU_COMMO_LIB) $(TAP_LIB)
+test_arch_cxx_LDADD = $(URCU_COMMON_LIB) $(TAP_LIB)
 
 test_defer_SOURCES = test_defer.c
 test_defer_LDADD = $(URCU_LIB) $(TAP_LIB)
