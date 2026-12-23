@@ -22,11 +22,21 @@
  *
  * Therefore, assuming that the used toolchain follows this convention, it is
  * safe to rely on this implicit memory barrier to implement the
- * `CMM_SEQ_CST_FENCE` memory order and thus no further barrier need to be
- * emitted.
+ * `CMM_SEQ_CST_FENCE` memory order. Only a compiler barrier is needed after
+ * the store: without it, the compiler can move later non-atomic accesses
+ * before the store.
  */
-#define cmm_seq_cst_fence_after_atomic_store(...)	\
-	do { } while (0)
+static inline void cmm_seq_cst_fence_after_atomic_store(enum cmm_memorder mo)
+{
+	switch (mo) {
+	case CMM_SEQ_CST_FENCE:
+		cmm_barrier();
+		break;
+	default:
+		break;
+	}
+}
+#define cmm_seq_cst_fence_after_atomic_store cmm_seq_cst_fence_after_atomic_store
 
 /*
  * Let the default implementation (emit a memory barrier) after load operations
@@ -42,6 +52,9 @@
  *
  * Therefore, no further memory barrier, for the `CMM_SEQ_CST_FENCE` memory
  * order, needs to be emitted for these operations.
+ *
+ * No compiler barrier is needed either: with this memory order, the operation
+ * has acquire semantics, so the compiler keeps later accesses after it.
  */
 #define cmm_seq_cst_fence_after_atomic_rmw(...)	\
 	do { } while (0)
