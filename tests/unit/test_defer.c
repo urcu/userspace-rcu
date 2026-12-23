@@ -3,10 +3,14 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 /*
- * Userspace RCU library - test the registration of defer_rcu() threads
+ * Userspace RCU library - test the registration of defer_rcu() threads and
+ * rcu_defer_barrier()
  */
 
 #include <poll.h>
+#include <pthread.h>
+#include <semaphore.h>
+#include <stdlib.h>
 
 #include <urcu.h>
 #include <urcu/defer.h>
@@ -16,8 +20,10 @@
 
 #define NR_REGISTER	2
 #define TIMEOUT_MS	10000
+#define READER_MS	400
 
 static int nr_called;
+static sem_t reader_ready, reader_release, callback_queued;
 
 static void callback(void *p __attribute__((__unused__)))
 {
@@ -40,11 +46,66 @@ static int wait_callbacks(int nr)
 	return 0;
 }
 
+/*
+ * Stay in a read-side critical section until READER_MS after the post of
+ * reader_release. The unregistration waits for it before it runs the callback.
+ */
+static void *reader_thread(void *arg)
+{
+	rcu_register_thread();
+	rcu_read_lock();
+	sem_post(&reader_ready);
+	sem_wait(&reader_release);
+	(void) poll(NULL, 0, READER_MS);
+	rcu_read_unlock();
+	rcu_unregister_thread();
+	return arg;
+}
+
+/* Queue a callback, which the unregistration runs after a grace period. */
+static void *unregister_thread(void *arg)
+{
+	if (rcu_defer_register_thread())
+		abort();
+	defer_rcu(callback, NULL);
+	sem_post(&callback_queued);
+	rcu_defer_unregister_thread();
+	return arg;
+}
+
+/*
+ * Check that rcu_defer_barrier() waits for a callback which was queued before
+ * the call, when the only registered thread is unregistering.
+ */
+static void test_barrier_unregister(void)
+{
+	pthread_t reader, unregister;
+	int nr = uatomic_load(&nr_called);
+
+	if (sem_init(&reader_ready, 0, 0) || sem_init(&reader_release, 0, 0) ||
+			sem_init(&callback_queued, 0, 0))
+		abort();
+	if (pthread_create(&reader, NULL, reader_thread, NULL))
+		abort();
+	sem_wait(&reader_ready);
+	if (pthread_create(&unregister, NULL, unregister_thread, NULL))
+		abort();
+	sem_wait(&callback_queued);
+	sem_post(&reader_release);
+	/* Let the thread start its unregistration. */
+	(void) poll(NULL, 0, READER_MS / 4);
+	rcu_defer_barrier();
+	ok(uatomic_load(&nr_called) == nr + 1,
+		"rcu_defer_barrier() waits for the callback of an unregistering thread");
+	if (pthread_join(unregister, NULL) || pthread_join(reader, NULL))
+		abort();
+}
+
 int main(void)
 {
 	int i;
 
-	plan_tests(2 * NR_REGISTER);
+	plan_tests(2 * NR_REGISTER + 1);
 
 	rcu_register_thread();
 	for (i = 1; i <= NR_REGISTER; i++) {
@@ -58,6 +119,8 @@ int main(void)
 		rcu_defer_unregister_thread();
 	}
 	rcu_unregister_thread();
+
+	test_barrier_unregister();
 
 	return exit_status();
 }

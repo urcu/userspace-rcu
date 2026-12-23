@@ -287,9 +287,10 @@ void rcu_defer_barrier(void)
 	struct defer_queue *index;
 	unsigned long num_items = 0;
 
-	if (cds_list_empty(&registry_defer))
-		return;
-
+	/*
+	 * Wait for the callbacks of a thread which is unregistering. It is no
+	 * longer in the list, but it holds the mutex until they have run.
+	 */
 	mutex_lock_defer(&rcu_defer_mutex);
 	cds_list_for_each_entry(index, &registry_defer, list) {
 		index->last_head = uatomic_load(&index->head);
