@@ -7,7 +7,7 @@
 
 #include "tap.h"
 
-#define NR_TESTS 17
+#define NR_TESTS 22
 
 #define BYTE_PER_LONG	(sizeof(unsigned long) / sizeof(unsigned char))
 #define SHORT_PER_LONG	(sizeof(unsigned long) / sizeof(unsigned short))
@@ -74,6 +74,30 @@ do {						\
 						\
 	uatomic_and(ptr, 129);			\
 	ok1(uatomic_load(ptr) == 1);	\
+						\
+	/*					\
+	 * An atomic operation must see the	\
+	 * plain store which comes before it.	\
+	 */					\
+	*(ptr) = 20;				\
+	uatomic_add(ptr, 3);			\
+	ok1(uatomic_load(ptr) == 23);	\
+						\
+	*(ptr) = 30;				\
+	uatomic_inc(ptr);			\
+	ok1(uatomic_load(ptr) == 31);	\
+						\
+	*(ptr) = 40;				\
+	uatomic_dec(ptr);			\
+	ok1(uatomic_load(ptr) == 39);	\
+						\
+	*(ptr) = 50;				\
+	uatomic_and(ptr, 34);			\
+	ok1(uatomic_load(ptr) == 34);	\
+						\
+	*(ptr) = 60;				\
+	uatomic_or(ptr, 65);			\
+	ok1(uatomic_load(ptr) == 125);	\
 						\
 } while (0)
 
