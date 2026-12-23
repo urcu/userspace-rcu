@@ -41,6 +41,12 @@ struct cds_lfq_node_rcu_dummy {
  * (it means a dummy node dequeue-requeue is in progress). This ensures
  * that there is always at least one node in the queue.
  *
+ * The tail can be behind the newest node, because enqueue links a node
+ * before it moves the tail. The tail never points to a node which was
+ * dequeued: dequeue moves the tail past a node before it removes this
+ * node from the head. New readers can then not reach a dequeued node, so
+ * it can be freed after a grace period.
+ *
  * In the dequeue operation, we internally reallocate the dummy node
  * upon dequeue/requeue and use call_rcu to free the old one after a
  * grace period.
@@ -185,7 +191,12 @@ struct cds_lfq_node_rcu *_cds_lfq_dequeue_rcu(struct cds_lfq_queue_rcu *q)
 	for (;;) {
 		struct cds_lfq_node_rcu *head, *next;
 
-		head = rcu_dereference(q->head);
+		/*
+		 * Acquire: a node becomes the head only after the tail has
+		 * moved to it or past it. The tail read below must not be
+		 * older than this head.
+		 */
+		head = uatomic_load(&q->head, CMM_ACQUIRE);
 		next = rcu_dereference(head->next);
 		if (head->dummy && next == NULL)
 			return NULL;	/* empty */
@@ -200,6 +211,13 @@ struct cds_lfq_node_rcu *_cds_lfq_dequeue_rcu(struct cds_lfq_queue_rcu *q)
 			enqueue_dummy(q);
 			next = rcu_dereference(head->next);
 		}
+		/*
+		 * Move the tail past head, so that new readers cannot reach
+		 * head once it is removed.
+		 */
+		if (uatomic_load(&q->tail) == head)
+			(void) uatomic_cmpxchg_mo(&q->tail, head, next,
+						CMM_SEQ_CST, CMM_SEQ_CST);
 		if (uatomic_cmpxchg_mo(&q->head, head, next,
 					CMM_SEQ_CST, CMM_SEQ_CST) != head)
 			continue;	/* Concurrently pushed. */

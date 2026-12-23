@@ -23,6 +23,7 @@ tests/unit/test_rculfhash_resize
 tests/unit/test_rculfhash_qsbr
 tests/unit/test_rculist
 tests/unit/test_uatomic_fence
+tests/unit/test_rculfqueue
 tests/unit/test_uatomic
 tests/unit/test_uatomic_cxx
 tests/unit/test_urcu_multiflavor

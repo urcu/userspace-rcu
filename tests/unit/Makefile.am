@@ -35,6 +35,7 @@ noinst_PROGRAMS = \
 	test_rculfhash_qsbr \
 	test_rculist \
 	test_uatomic_fence \
+	test_rculfqueue \
 	test_uatomic \
 	test_uatomic_cxx \
 	test_urcu_multiflavor \
@@ -84,6 +85,7 @@ TESTS = \
 	test_rculfhash_qsbr \
 	test_rculist \
 	test_uatomic_fence \
+	test_rculfqueue \
 	test_uatomic \
 	test_uatomic_cxx \
 	test_urcu_multiflavor \
@@ -171,6 +173,8 @@ test_rculist_LDADD = $(URCU_LIB) $(TAP_LIB)
 test_uatomic_fence_SOURCES = test_uatomic_fence.c
 test_uatomic_fence_LDADD = $(URCU_COMMON_LIB) $(TAP_LIB)
 
+test_rculfqueue_SOURCES = test_rculfqueue.c
+test_rculfqueue_LDADD = $(URCU_LIB) $(URCU_CDS_LIB) $(TAP_LIB)
 test_uatomic_SOURCES = test_uatomic.c
 test_uatomic_LDADD = $(URCU_COMMON_LIB) $(TAP_LIB)
 
