@@ -435,7 +435,7 @@ int main(int argc, char **argv)
 	next_aff = 0;
 
 	for (i_thr = 0; i_thr < nr_enqueuers; i_thr++) {
-		err = pthread_create(&tid_enqueuer[i], NULL, thr_enqueuer,
+		err = pthread_create(&tid_enqueuer[i_thr], NULL, thr_enqueuer,
 				     &count_enqueuer[3 * i_thr]);
 		if (err != 0)
 			exit(1);
