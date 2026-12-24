@@ -195,6 +195,37 @@ static void call_rcu_unlock(pthread_mutex_t *pmp)
 }
 
 /*
+ * Put the calling thread in offline state before it waits for a call_rcu
+ * thread. In QSBR, an online thread delays the grace period which the
+ * call_rcu thread can be waiting for. This is a quiescent state of the
+ * calling thread. Return whether the thread was online, to pass to
+ * call_rcu_wait_end().
+ *
+ * Do nothing in the other flavors, which do not need it. In the bp flavor,
+ * _rcu_read_ongoing() can register the thread. This would deadlock after
+ * urcu_bp_before_fork(), which holds rcu_registry_lock.
+ */
+static int call_rcu_wait_begin(void)
+{
+#ifdef RCU_QSBR
+	int was_online = _rcu_read_ongoing();
+
+	if (was_online)
+		rcu_thread_offline();
+	return was_online;
+#else
+	return 0;
+#endif
+}
+
+/* Put the thread back online after the wait if it was online before it. */
+static void call_rcu_wait_end(int was_online)
+{
+	if (was_online)
+		rcu_thread_online();
+}
+
+/*
  * Periodically retry setting CPU affinity if we migrate.
  * Losing affinity can be caused by CPU hotunplug/hotplug, or by
  * cpuset(7).
@@ -832,7 +863,11 @@ void _call_rcu_data_free(struct call_rcu_data *crdp, unsigned int flags)
 
 void call_rcu_data_free(struct call_rcu_data *crdp)
 {
+	int was_online;
+
+	was_online = call_rcu_wait_begin();
 	_call_rcu_data_free(crdp, CRDF_FLAG_JOIN_THREAD);
+	call_rcu_wait_end(was_online);
 }
 
 /*
@@ -843,6 +878,7 @@ void free_all_cpu_call_rcu_data(void)
 	int cpu;
 	struct call_rcu_data **crdp;
 	static int warned = 0;
+	int was_online;
 
 	if (cpus_array_len <= 0)
 		return;
@@ -856,6 +892,7 @@ void free_all_cpu_call_rcu_data(void)
 		return;
 	}
 
+	was_online = call_rcu_wait_begin();
 	for (cpu = 0; cpu < cpus_array_len; cpu++) {
 		crdp[cpu] = get_cpu_call_rcu_data(cpu);
 		if (crdp[cpu] == NULL)
@@ -872,6 +909,7 @@ void free_all_cpu_call_rcu_data(void)
 			continue;
 		call_rcu_data_free(crdp[cpu]);
 	}
+	call_rcu_wait_end(was_online);
 	free(crdp);
 }
 
@@ -988,7 +1026,9 @@ void call_rcu_before_fork(void)
 {
 	struct call_rcu_data *crdp;
 	struct urcu_atfork *atfork;
+	int was_online;
 
+	was_online = call_rcu_wait_begin();
 	call_rcu_lock(&call_rcu_mutex);
 
 	atfork = registered_rculfhash_atfork;
@@ -1004,6 +1044,7 @@ void call_rcu_before_fork(void)
 		while ((uatomic_load(&crdp->flags) & URCU_CALL_RCU_PAUSED) == 0)
 			(void) poll(NULL, 0, 1);
 	}
+	call_rcu_wait_end(was_online);
 }
 
 /*

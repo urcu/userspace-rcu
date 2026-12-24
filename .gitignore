@@ -10,6 +10,7 @@ tests/unit/test_align
 tests/unit/test_align_cxx
 tests/unit/test_arch
 tests/unit/test_arch_cxx
+tests/unit/test_call_rcu_qsbr
 tests/unit/test_build
 tests/unit/test_build_cxx
 tests/unit/test_build_dynlink

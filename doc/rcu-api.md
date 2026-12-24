@@ -172,6 +172,12 @@ data. The caller must have ensured that this thread is no longer
 in use, for example, by passing `NULL` to `set_thread_call_rcu_data()`
 and `set_cpu_call_rcu_data()` as required.
 
+This function must not be called within a RCU read-side critical section.
+It waits for the helper thread, which can be waiting for a grace period,
+so this can deadlock. For the QSBR flavor, it acts as a quiescent state
+of the calling thread. After the call, do not use RCU-protected pointers
+which were read before it.
+
 
 ```c
 struct call_rcu_data *get_default_call_rcu_data(void);
@@ -274,11 +280,12 @@ Clean up all the per-CPU `call_rcu` threads. Should be paired with
 this function invokes `synchronize_rcu()` internally, so the
 caller should be careful not to hold mutexes (or mutexes within a
 dependency chain) that are also taken within a RCU read-side
-critical section, or in a section where QSBR threads are online.
+critical section, or in a section where QSBR threads are online. For
+the QSBR flavor, it acts as a quiescent state of the calling thread.
 
 
 ```c
-void call_rcu_before_fork_parent(void);
+void call_rcu_before_fork(void);
 void call_rcu_after_fork_parent(void);
 void call_rcu_after_fork_child(void);
 ```
@@ -286,3 +293,10 @@ void call_rcu_after_fork_child(void);
 Should be used as `pthread_atfork()` handler for programs using
 `call_rcu` and performing `fork()` or `clone()` without a following
 `exec()`.
+
+`call_rcu_before_fork()` must not be called within a RCU read-side
+critical section. It waits for the helper threads, which can be waiting
+for a grace period, so this can deadlock. For the QSBR flavor, it acts
+as a quiescent state of the calling thread. After the call, do not use
+RCU-protected pointers which were read before it. When it is a
+`pthread_atfork()` handler, these rules apply to each call to `fork()`.
