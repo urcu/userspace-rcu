@@ -34,6 +34,13 @@ extern "C" {
  * primitive need to call synchronize_rcu() if the thread queue is full.
  * With the mb, memb and bp flavors, debug builds (--enable-rcu-debug)
  * abort on such a call. They abort even when the queue is not full.
+ *
+ * The other functions below must not be called within a RCU read-side critical
+ * section either, because they can also wait for a grace period.
+ *
+ * With the QSBR flavor, each function below can act as a quiescent state of
+ * the calling thread, including defer_rcu(). After the call, do not use
+ * RCU-protected pointers which were read before it.
  */
 
 extern void defer_rcu(void (*fct)(void *p), void *p);

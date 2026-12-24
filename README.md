@@ -278,6 +278,13 @@ the grace period has completed, false otherwise.
     can lead to deadlock or worse. With `liburcu-memb`, `liburcu-mb`
     and `liburcu-bp`, debug builds (`--enable-rcu-debug`) abort on such
     a call. They abort even when the queue is not full.
+  - The other `urcu_<flavor>_defer_*()` functions must not be called within
+    a read-side critical section either, because they can also wait for a
+    grace period.
+  - With `liburcu-qsbr`, each `urcu_qsbr_defer_*()` function can act as a
+    quiescent state of the calling thread, including
+    `urcu_qsbr_defer_rcu()`. After the call, do not use RCU-protected
+    pointers which were read before it.
   - Requires that `urcu_<flavor>_defer_barrier()` must be called in
     library destructor if a library queues callbacks and is expected to
     be unloaded with `dlclose()`.

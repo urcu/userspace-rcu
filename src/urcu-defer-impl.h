@@ -127,7 +127,7 @@ static DEFINE_URCU_TLS(struct defer_queue, defer_queue);
 static CDS_LIST_HEAD(registry_defer);
 static pthread_t tid_defer;
 
-static void mutex_lock_defer(pthread_mutex_t *mutex)
+static void _mutex_lock_defer(pthread_mutex_t *mutex)
 {
 	int ret;
 
@@ -142,6 +142,33 @@ static void mutex_lock_defer(pthread_mutex_t *mutex)
 		(void) poll(NULL,0,10);
 	}
 #endif /* #else #ifndef DISTRUST_SIGNALS_EXTREME */
+}
+
+/*
+ * Lock @mutex without delaying a grace period. The owner of the mutex can be
+ * waiting for one, and would then never release the mutex.
+ *
+ * In QSBR, an online thread delays the grace period. Put it in offline state
+ * until it has the mutex. This is a quiescent state of the calling thread.
+ *
+ * In the other flavors, only a read-side critical section delays the grace
+ * period. The caller must not be in one. Do not check the state of the thread
+ * there: in the bp flavor, _rcu_read_ongoing() would register the defer thread
+ * as a reader.
+ */
+static void mutex_lock_defer(pthread_mutex_t *mutex)
+{
+#ifdef RCU_QSBR
+	int was_online = _rcu_read_ongoing();
+
+	if (was_online)
+		rcu_thread_offline();
+	_mutex_lock_defer(mutex);
+	if (was_online)
+		rcu_thread_online();
+#else
+	_mutex_lock_defer(mutex);
+#endif
 }
 
 /*

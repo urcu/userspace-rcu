@@ -22,6 +22,7 @@ noinst_PROGRAMS = \
 	test_arch \
 	test_arch_cxx \
 	test_defer \
+	test_defer_qsbr \
 	test_get_max_cpuid_from_mask \
 	test_get_max_cpuid_from_mask_cxx \
 	test_get_possible_cpus_array_len \
@@ -63,6 +64,7 @@ TESTS = \
 	test_arch \
 	test_arch_cxx \
 	test_defer \
+	test_defer_qsbr \
 	test_get_cpu_mask_from_sysfs \
 	test_get_cpu_mask_from_sysfs_cxx \
 	test_get_max_cpuid_from_mask \
@@ -125,6 +127,9 @@ test_arch_cxx_LDADD = $(URCU_COMMON_LIB) $(TAP_LIB)
 
 test_defer_SOURCES = test_defer.c
 test_defer_LDADD = $(URCU_LIB) $(TAP_LIB)
+
+test_defer_qsbr_SOURCES = test_defer_qsbr.c
+test_defer_qsbr_LDADD = $(URCU_QSBR_LIB) $(TAP_LIB)
 
 test_get_max_cpuid_from_mask_SOURCES = test_get_max_cpuid_from_mask.c
 test_get_max_cpuid_from_mask_LDADD = $(TAP_LIB)
