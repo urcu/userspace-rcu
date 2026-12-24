@@ -620,6 +620,9 @@ int cds_lfht_is_node_deleted(const struct cds_lfht_node *node);
  * This function does not (necessarily) issue memory barriers.
  * cds_lfht_resize should *not* be called from a RCU read-side critical
  * section.
+ * With the QSBR flavor, this function acts as a quiescent state of the calling
+ * thread. After the call, do not use RCU-protected pointers which were read
+ * before it.
  */
 extern
 void cds_lfht_resize(struct cds_lfht *ht, unsigned long new_size);

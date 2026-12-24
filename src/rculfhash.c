@@ -2219,6 +2219,26 @@ void resize_target_update_count(struct cds_lfht *ht,
 	uatomic_store(&ht->resize_target, count);
 }
 
+/*
+ * Lock the resize mutex without delaying a grace period. The owner of the
+ * mutex can be waiting for one, and would then never release the mutex.
+ *
+ * In QSBR, an online thread delays the grace period. Put it in offline state
+ * until it has the mutex. This is a quiescent state of the calling thread.
+ */
+static
+void lock_resize_mutex(struct cds_lfht *ht)
+{
+	int was_online;
+
+	was_online = ht->flavor->read_ongoing();
+	if (was_online)
+		ht->flavor->thread_offline();
+	mutex_lock(&ht->resize_mutex);
+	if (was_online)
+		ht->flavor->thread_online();
+}
+
 void cds_lfht_resize(struct cds_lfht *ht, unsigned long new_size)
 {
 	resize_target_update_count(ht, new_size);
@@ -2228,7 +2248,7 @@ void cds_lfht_resize(struct cds_lfht *ht, unsigned long new_size)
 	 */
 	uatomic_store(&ht->resize_initiated, 1);
 
-	mutex_lock(&ht->resize_mutex);
+	lock_resize_mutex(ht);
 	_do_cds_lfht_resize(ht);
 	mutex_unlock(&ht->resize_mutex);
 }
@@ -2241,7 +2261,7 @@ void do_resize_cb(struct urcu_work *work)
 	struct cds_lfht *ht = resize_work->ht;
 
 	ht->flavor->register_thread();
-	mutex_lock(&ht->resize_mutex);
+	lock_resize_mutex(ht);
 	_do_cds_lfht_resize(ht);
 	mutex_unlock(&ht->resize_mutex);
 	ht->flavor->unregister_thread();

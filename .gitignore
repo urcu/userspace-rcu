@@ -19,6 +19,7 @@ tests/unit/test_defer_qsbr
 tests/unit/test_lfht_alloc
 tests/unit/test_rculfhash_count
 tests/unit/test_rculfhash_resize
+tests/unit/test_rculfhash_qsbr
 tests/unit/test_rculist
 tests/unit/test_uatomic_fence
 tests/unit/test_uatomic

@@ -31,6 +31,7 @@ noinst_PROGRAMS = \
 	test_hlist \
 	test_rculfhash_count \
 	test_rculfhash_resize \
+	test_rculfhash_qsbr \
 	test_rculist \
 	test_uatomic_fence \
 	test_uatomic \
@@ -78,6 +79,7 @@ TESTS = \
 	test_public_headers \
 	test_rculfhash_count \
 	test_rculfhash_resize \
+	test_rculfhash_qsbr \
 	test_rculist \
 	test_uatomic_fence \
 	test_uatomic \
@@ -154,6 +156,9 @@ test_rculfhash_count_LDADD = $(URCU_LIB) $(URCU_CDS_LIB) $(TAP_LIB)
 
 test_rculfhash_resize_SOURCES = test_rculfhash_resize.c
 test_rculfhash_resize_LDADD = $(URCU_LIB) $(URCU_CDS_LIB) $(TAP_LIB)
+
+test_rculfhash_qsbr_SOURCES = test_rculfhash_qsbr.c
+test_rculfhash_qsbr_LDADD = $(URCU_QSBR_LIB) $(URCU_CDS_LIB) $(TAP_LIB)
 
 test_rculist_SOURCES = test_rculist.c
 test_rculist_LDADD = $(URCU_LIB) $(TAP_LIB)
