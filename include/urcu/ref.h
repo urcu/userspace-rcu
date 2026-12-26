@@ -57,6 +57,20 @@ static inline void urcu_ref_get(struct urcu_ref *ref)
 		abort();
 }
 
+/*
+ * urcu_ref_put - Drop a reference.
+ *
+ * Call @release if this was the last reference.
+ *
+ * The decrement provides release ordering: the prior loads and stores of
+ * the caller are done before it. A decrement which reaches zero also
+ * provides acquire ordering: @release runs after it. So @release sees what
+ * each thread did before it dropped its reference.
+ *
+ * There is no other guarantee. When the count does not reach zero, the
+ * later accesses of the caller are not guaranteed to be ordered after the
+ * decrement.
+ */
 static inline void urcu_ref_put(struct urcu_ref *ref,
 				void (*release)(struct urcu_ref *))
 {

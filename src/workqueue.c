@@ -377,7 +377,12 @@ void _urcu_workqueue_wait_complete(struct urcu_work *work)
 
 	completion_work = caa_container_of(work, struct urcu_workqueue_completion_work, work);
 	completion = completion_work->completion;
-	if (!uatomic_sub_return(&completion->barrier_count, 1))
+	/*
+	 * Order the work before the decrement. This pairs with the acquire
+	 * load of barrier_count in urcu_workqueue_wait_completion(). The
+	 * wake up has its own memory barrier before it reads the futex.
+	 */
+	if (!uatomic_sub_return(&completion->barrier_count, 1, CMM_RELEASE))
 		futex_wake_up(&completion->futex);
 	urcu_ref_put(&completion->ref, free_completion);
 	free(completion_work);
@@ -407,7 +412,12 @@ void urcu_workqueue_wait_completion(struct urcu_workqueue_completion *completion
 		uatomic_dec(&completion->futex);
 		/* Decrement futex before reading barrier_count */
 		cmm_smp_mb();
-		if (!uatomic_read(&completion->barrier_count))
+		/*
+		 * Order the work before the accesses which the caller makes
+		 * after this function returns. This pairs with the
+		 * release decrement in _urcu_workqueue_wait_complete().
+		 */
+		if (!uatomic_load(&completion->barrier_count, CMM_ACQUIRE))
 			break;
 		futex_wait(&completion->futex);
 	}

@@ -892,7 +892,12 @@ void _rcu_barrier_complete(struct rcu_head *head)
 
 	work = caa_container_of(head, struct call_rcu_completion_work, head);
 	completion = work->completion;
-	if (!uatomic_sub_return(&completion->barrier_count, 1))
+	/*
+	 * Order the callbacks before the decrement. This pairs with the
+	 * acquire load of barrier_count in rcu_barrier(). The wake up has
+	 * its own memory barrier before it reads the futex.
+	 */
+	if (!uatomic_sub_return(&completion->barrier_count, 1, CMM_RELEASE))
 		call_rcu_completion_wake_up(completion);
 	urcu_ref_put(&completion->ref, free_completion);
 	free(work);
@@ -956,7 +961,12 @@ void rcu_barrier(void)
 		uatomic_dec(&completion->futex);
 		/* Decrement futex before reading barrier_count */
 		cmm_smp_mb();
-		if (!uatomic_load(&completion->barrier_count))
+		/*
+		 * Order the callbacks before the accesses which the caller
+		 * makes after rcu_barrier() returns. This pairs with the
+		 * release decrement in _rcu_barrier_complete().
+		 */
+		if (!uatomic_load(&completion->barrier_count, CMM_ACQUIRE))
 			break;
 		call_rcu_completion_wait(completion);
 	}
