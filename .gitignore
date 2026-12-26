@@ -6,6 +6,8 @@ tests/api.h
 
 
 tests/unit/urcu-asm.S
+tests/unit/test_align
+tests/unit/test_align_cxx
 tests/unit/test_arch
 tests/unit/test_arch_cxx
 tests/unit/test_build

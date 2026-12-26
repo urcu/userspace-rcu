@@ -15,6 +15,8 @@ noinst_PROGRAMS = \
 	get_cpu_mask_from_sysfs_cxx \
 	get_max_cpuid_from_sysfs \
 	get_max_cpuid_from_sysfs_cxx \
+	test_align \
+	test_align_cxx \
 	test_arch \
 	test_arch_cxx \
 	test_defer \
@@ -45,6 +47,8 @@ dist_noinst_SCRIPTS = \
 	test_get_max_cpuid_from_sysfs_cxx
 
 TESTS = \
+	test_align \
+	test_align_cxx \
 	test_arch \
 	test_arch_cxx \
 	test_defer \
@@ -86,6 +90,12 @@ get_cpu_mask_from_sysfs_cxx_SOURCES = get_cpu_mask_from_sysfs_cxx.cpp
 get_cpu_mask_from_sysfs_SOURCES = get_cpu_mask_from_sysfs.c
 get_max_cpuid_from_sysfs_cxx_SOURCES = get_max_cpuid_from_sysfs_cxx.cpp
 get_max_cpuid_from_sysfs_SOURCES = get_max_cpuid_from_sysfs.c
+
+test_align_SOURCES = test_align.c
+test_align_LDADD = $(TAP_LIB)
+
+test_align_cxx_SOURCES = test_align_cxx.cpp
+test_align_cxx_LDADD = $(TAP_LIB)
 
 test_arch_SOURCES = test_arch.c
 test_arch_LDADD = $(URCU_COMMON_LIB) $(TAP_LIB)
