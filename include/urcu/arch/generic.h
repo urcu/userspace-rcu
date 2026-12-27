@@ -13,6 +13,20 @@
 #include <urcu/config.h>
 #include <urcu/syscall-compat.h>
 
+/* For caa_get_cycles() below. */
+#ifndef HAS_CAA_GET_CYCLES
+# if defined(__APPLE__)
+#  include <mach/mach.h>
+#  include <mach/clock.h>
+#  include <mach/mach_time.h>
+#  include <time.h>
+#  include <stdint.h>
+# elif defined(CONFIG_RCU_HAVE_CLOCK_GETTIME)
+#  include <time.h>
+#  include <stdint.h>
+# endif
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -194,12 +208,6 @@ static inline void _cmm_thread_fence_wrapper(void)
 
 #if defined(__APPLE__)
 
-#include <mach/mach.h>
-#include <mach/clock.h>
-#include <mach/mach_time.h>
-#include <time.h>
-#include <stdint.h>
-
 typedef uint64_t caa_cycles_t;
 
 static inline caa_cycles_t caa_get_cycles (void)
@@ -218,9 +226,6 @@ static inline caa_cycles_t caa_get_cycles (void)
 }
 
 #elif defined(CONFIG_RCU_HAVE_CLOCK_GETTIME)
-
-#include <time.h>
-#include <stdint.h>
 
 typedef uint64_t caa_cycles_t;
 

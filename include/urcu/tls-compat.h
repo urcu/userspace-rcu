@@ -14,6 +14,10 @@
 #include <urcu/compiler.h>
 #include <urcu/arch.h>
 
+#ifndef CONFIG_RCU_TLS
+# include <pthread.h>
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -80,8 +84,6 @@ extern "C" {
 /*
  * The *_1() macros ensure macro parameters are expanded.
  */
-
-# include <pthread.h>
 
 struct urcu_tls {
 	pthread_key_t key;

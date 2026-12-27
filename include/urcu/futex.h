@@ -27,6 +27,10 @@
 # include <urcu/arch.h>
 # include <urcu/assert.h>
 
+# ifdef __NR_futex_time64
+#  include <linux/time_types.h>
+# endif
+
 #elif defined(__FreeBSD__)
 
 # include <sys/types.h>
@@ -68,10 +72,6 @@ extern int compat_futex_async(int32_t *uaddr, int op, int32_t val,
 		const struct timespec *timeout, int32_t *uaddr2, int32_t val3);
 
 #if (defined(__linux__) && defined(__NR_futex))
-
-#ifdef __NR_futex_time64
-# include <linux/time_types.h>
-#endif
 
 static inline int futex(int32_t *uaddr, int op, int32_t val,
 		const struct timespec *timeout, int32_t *uaddr2, int32_t val3)

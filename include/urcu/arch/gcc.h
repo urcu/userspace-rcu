@@ -14,16 +14,8 @@
 #include <urcu/config.h>
 #include <urcu/syscall-compat.h>
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 #include <stdlib.h>
 #include <sys/time.h>
-
-#ifdef __cplusplus
-}
-#endif
 
 #include <urcu/arch/generic.h>
 

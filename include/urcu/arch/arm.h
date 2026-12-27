@@ -14,6 +14,9 @@
 #include <urcu/config.h>
 #include <urcu/syscall-compat.h>
 
+#include <stdlib.h>
+#include <sys/time.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -42,9 +45,6 @@ extern "C" {
 #define cmm_smp_wmb()	__asm__ __volatile__ ("dmb ish":::"memory")
 
 #endif /* URCU_ARCH_ARMV7 */
-
-#include <stdlib.h>
-#include <sys/time.h>
 
 /*
  * On Linux, define the membarrier system call number if not yet available in

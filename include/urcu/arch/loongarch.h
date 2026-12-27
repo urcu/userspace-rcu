@@ -13,12 +13,12 @@
 #include <urcu/config.h>
 #include <urcu/syscall-compat.h>
 
+#include <stdlib.h>
+#include <sys/time.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-#include <stdlib.h>
-#include <sys/time.h>
 
 /*
  * On Linux, define the membarrier system call number if not yet available in
