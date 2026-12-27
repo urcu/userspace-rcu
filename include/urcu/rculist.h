@@ -77,7 +77,7 @@ void cds_list_del_rcu(struct cds_list_head *elem)
 /* Iterate through elements of the list. */
 #define cds_list_for_each_entry_rcu(pos, head, member) \
 	for (pos = cds_list_entry(rcu_dereference((head)->next), __typeof__(*(pos)), member); \
-		&(pos)->member != (head); \
+		_cds_list_node(pos, member) != (head); \
 		pos = cds_list_entry(rcu_dereference((pos)->member.next), __typeof__(*(pos)), member))
 
 #endif	/* _URCU_RCULIST_H */
