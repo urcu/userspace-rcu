@@ -77,6 +77,11 @@ void call_rcu_after_fork_parent(void);
 void call_rcu_after_fork_child(void);
 
 /*
+ * Wait for the callbacks which were queued with call_rcu() before
+ * rcu_barrier() was called. Their memory accesses are ordered before the
+ * accesses which the caller makes after rcu_barrier() returns. So the caller
+ * sees what the callbacks stored.
+ *
  * With the mb, memb and bp flavors, do not call rcu_barrier() from
  * within a read-side critical section. Debug builds (--enable-rcu-debug)
  * abort on such a call. Release builds print an error once and return

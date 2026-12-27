@@ -139,6 +139,10 @@ thread. This function can be used, for instance, to ensure that
 all memory reclaim involving a shared object has completed
 before allowing `dlclose()` of this shared object to complete.
 
+After `rcu_barrier()` returns, its caller sees the stores made by the
+callbacks which were queued before the call. Their memory accesses are
+ordered before the accesses which the caller makes next.
+
 With the `mb`, `memb` and `bp` flavors, `rcu_barrier()` must not be
 called from within an RCU read-side critical section. Debug builds
 (`--enable-rcu-debug`) abort on such a call. Release builds print an
