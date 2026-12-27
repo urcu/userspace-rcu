@@ -9,7 +9,6 @@
 
 #include <poll.h>
 #include <pthread.h>
-#include <semaphore.h>
 #include <stdlib.h>
 #include <sys/resource.h>
 #include <sys/types.h>
@@ -27,11 +26,26 @@
 #define READER_MS	400
 
 static int nr_called;
-static sem_t reader_ready, reader_release, callback_queued;
+static int reader_ready, reader_release, callback_queued;
 
 static void callback(void *p __attribute__((__unused__)))
 {
 	uatomic_inc(&nr_called);
+}
+
+/*
+ * Flags between threads. Do not use POSIX unnamed semaphores: sem_init()
+ * always fails on macOS.
+ */
+static void set_flag(int *flag)
+{
+	uatomic_store(flag, 1, CMM_RELEASE);
+}
+
+static void wait_flag(int *flag)
+{
+	while (!uatomic_load(flag, CMM_ACQUIRE))
+		(void) poll(NULL, 0, 1);
 }
 
 /*
@@ -51,15 +65,15 @@ static int wait_callbacks(int nr)
 }
 
 /*
- * Stay in a read-side critical section until READER_MS after the post of
- * reader_release. The unregistration waits for it before it runs the callback.
+ * Stay in a read-side critical section until READER_MS after reader_release is
+ * set. The unregistration waits for it before it runs the callback.
  */
 static void *reader_thread(void *arg)
 {
 	rcu_register_thread();
 	rcu_read_lock();
-	sem_post(&reader_ready);
-	sem_wait(&reader_release);
+	set_flag(&reader_ready);
+	wait_flag(&reader_release);
 	(void) poll(NULL, 0, READER_MS);
 	rcu_read_unlock();
 	rcu_unregister_thread();
@@ -72,7 +86,7 @@ static void *unregister_thread(void *arg)
 	if (rcu_defer_register_thread())
 		abort();
 	defer_rcu(callback, NULL);
-	sem_post(&callback_queued);
+	set_flag(&callback_queued);
 	rcu_defer_unregister_thread();
 	return arg;
 }
@@ -86,16 +100,13 @@ static void test_barrier_unregister(void)
 	pthread_t reader, unregister;
 	int nr = uatomic_load(&nr_called);
 
-	if (sem_init(&reader_ready, 0, 0) || sem_init(&reader_release, 0, 0) ||
-			sem_init(&callback_queued, 0, 0))
-		abort();
 	if (pthread_create(&reader, NULL, reader_thread, NULL))
 		abort();
-	sem_wait(&reader_ready);
+	wait_flag(&reader_ready);
 	if (pthread_create(&unregister, NULL, unregister_thread, NULL))
 		abort();
-	sem_wait(&callback_queued);
-	sem_post(&reader_release);
+	wait_flag(&callback_queued);
+	set_flag(&reader_release);
 	/* Let the thread start its unregistration. */
 	(void) poll(NULL, 0, READER_MS / 4);
 	rcu_defer_barrier();
