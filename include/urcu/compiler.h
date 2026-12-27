@@ -11,8 +11,15 @@
 
 #include <stddef.h>	/* for offsetof */
 
+/*
+ * Keep templates and overloaded functions in an extern "C++" block. An
+ * application can include the liburcu headers inside an extern "C" block, where
+ * they are not allowed.
+ */
 #if defined __cplusplus
+extern "C++" {
 # include <type_traits>	/* for std::remove_cv */
+}
 #endif
 
 #include <urcu/config.h>
@@ -212,10 +219,12 @@
  * as load/store fusing.
  */
 #if defined __cplusplus
+extern "C++" {
 template <typename T>
 volatile T cmm_cast_volatile(T t)
 {
     return static_cast<volatile T>(t);
+}
 }
 #else
 #  define cmm_cast_volatile(ptr)			\

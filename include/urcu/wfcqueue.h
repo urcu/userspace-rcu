@@ -532,8 +532,11 @@ extern struct cds_wfcq_node *__cds_wfcq_next_nonblocking(
 
 /*
  * In C++, implement static inline wrappers using function overloading
- * to obtain an API similar to C.
+ * to obtain an API similar to C. urcu/compiler.h explains why they need an
+ * extern "C++" block.
  */
+
+extern "C++" {
 
 static inline cds_wfcq_head_ptr_t cds_wfcq_head_cast_cpp(struct __cds_wfcq_head *head)
 {
@@ -649,6 +652,8 @@ template<typename T> static inline struct cds_wfcq_node *__cds_wfcq_next_nonbloc
 {
 	return __cds_wfcq_next_nonblocking(cds_wfcq_head_cast_cpp(head), tail, node);
 }
+
+} /* extern "C++" */
 
 #endif
 

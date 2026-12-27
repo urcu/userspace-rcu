@@ -6,7 +6,8 @@
 
 # Compile each public header alone, in C and in C++, with and without
 # _LGPL_SOURCE. The order in which an application includes them must not
-# matter. In C, also compile them with a strict standard.
+# matter. In C, also compile them with a strict standard. In C++, also include
+# them inside an extern "C" block.
 
 if [ "x${URCU_TESTS_SRCDIR:-}" != "x" ]; then
 	UTILSSH="$URCU_TESTS_SRCDIR/utils/utils.sh"
@@ -30,16 +31,25 @@ CXX_CMD="${URCU_TESTS_CXX:-c++} ${URCU_TESTS_CXXFLAGS:-}"
 # Compile a program which only includes HEADER. Print the messages of the
 # compiler, and return its exit status.
 #
+# LANGUAGE is c, c++, or extern-c for a C++ program which includes HEADER
+# inside an extern "C" block.
+#
 # Usage: compile LANGUAGE HEADER [OPTION]...
 compile() {
-	local lang="$1" header="$2" cmd="$CC_CMD"
+	local lang="$1" cmd="$CXX_CMD" program="#include <$2>"
 
 	shift 2
-	if [ "$lang" == "c++" ]; then
-		cmd="$CXX_CMD"
-	fi
+	case "$lang" in
+	c)
+		cmd="$CC_CMD"
+		;;
+	extern-c)
+		lang=c++
+		program=$(printf 'extern "C" {\n%s\n}' "$program")
+		;;
+	esac
 	# shellcheck disable=SC2086
-	echo "#include <$header>" | $cmd "$@" -I"$BUILD_INCLUDE_DIR" \
+	echo "$program" | $cmd "$@" -I"$BUILD_INCLUDE_DIR" \
 		-I"$INCLUDE_DIR" -fsyntax-only -x "$lang" - 2>&1
 }
 
@@ -76,7 +86,7 @@ fi
 STRICT_C="$STRICT_C -Werror=implicit-function-declaration"
 
 # shellcheck disable=SC2086
-plan_tests $(($(echo $HEADERS | wc -w) * 6))
+plan_tests $(($(echo $HEADERS | wc -w) * 8))
 
 for header in $HEADERS; do
 	for option in "" -D_LGPL_SOURCE; do
@@ -86,5 +96,7 @@ for header in $HEADERS; do
 		test_header c "$header" $STRICT_C $option
 		# shellcheck disable=SC2086
 		test_header c++ "$header" $option
+		# shellcheck disable=SC2086
+		test_header extern-c "$header" $option
 	done
 done

@@ -360,8 +360,11 @@ extern struct cds_wfs_head *__cds_wfs_pop_all(cds_wfs_stack_ptr_t u_stack);
 
 /*
  * In C++, implement static inline wrappers using function overloading
- * to obtain an API similar to C.
+ * to obtain an API similar to C. urcu/compiler.h explains why they need an
+ * extern "C++" block.
  */
+
+extern "C++" {
 
 static inline cds_wfs_stack_ptr_t cds_wfs_stack_cast(struct __cds_wfs_stack *s)
 {
@@ -432,6 +435,8 @@ template<typename T> static inline struct cds_wfs_head *__cds_wfs_pop_all(T s)
 {
 	return __cds_wfs_pop_all(cds_wfs_stack_cast(s));
 }
+
+} /* extern "C++" */
 
 #endif
 
