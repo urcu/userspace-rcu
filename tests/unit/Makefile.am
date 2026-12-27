@@ -27,6 +27,7 @@ noinst_PROGRAMS = \
 	test_lfht_alloc \
 	test_hlist \
 	test_rculfhash_count \
+	test_rculfhash_resize \
 	test_rculist \
 	test_uatomic_fence \
 	test_uatomic \
@@ -70,6 +71,7 @@ TESTS = \
 	test_lfht_alloc \
 	test_hlist \
 	test_rculfhash_count \
+	test_rculfhash_resize \
 	test_rculist \
 	test_uatomic_fence \
 	test_uatomic \
@@ -140,6 +142,9 @@ test_hlist_LDADD = $(TAP_LIB)
 
 test_rculfhash_count_SOURCES = test_rculfhash_count.c
 test_rculfhash_count_LDADD = $(URCU_LIB) $(URCU_CDS_LIB) $(TAP_LIB)
+
+test_rculfhash_resize_SOURCES = test_rculfhash_resize.c
+test_rculfhash_resize_LDADD = $(URCU_LIB) $(URCU_CDS_LIB) $(TAP_LIB)
 
 test_rculist_SOURCES = test_rculist.c
 test_rculist_LDADD = $(URCU_LIB) $(TAP_LIB)

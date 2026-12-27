@@ -2210,6 +2210,12 @@ void resize_target_update_count(struct cds_lfht *ht,
 {
 	count = max(count, MIN_TABLE_SIZE);
 	count = min(count, ht->max_nr_buckets);
+	/*
+	 * Round the target up to a power of two, like the table size: a resize
+	 * ends when the two are equal. max_nr_buckets is a power of two, so the
+	 * target stays within it.
+	 */
+	count = 1UL << cds_lfht_get_count_order_ulong(count);
 	uatomic_store(&ht->resize_target, count);
 }
 

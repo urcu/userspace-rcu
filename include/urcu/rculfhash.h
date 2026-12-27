@@ -612,7 +612,9 @@ int cds_lfht_is_node_deleted(const struct cds_lfht_node *node);
 /*
  * cds_lfht_resize - Force a hash table resize
  * @ht: The hash table.
- * @new_size: Update to this hash table size.
+ * @new_size: New number of buckets. It is rounded up to a power of two.
+ *            0 gives 1 bucket. A size above the maximum number of buckets
+ *            of the table gives this maximum.
  *
  * Threads calling this API need to be registered RCU read-side threads.
  * This function does not (necessarily) issue memory barriers.
