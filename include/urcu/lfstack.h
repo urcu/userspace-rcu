@@ -53,14 +53,15 @@ struct cds_lfs_head {
 };
 
 /*
- * Return the node of @head, or NULL if @head is NULL. &head->node is undefined
- * behavior when @head is NULL.
+ * Return the node of @head, or NULL if @head is NULL: &head->node would be
+ * undefined behavior. This is a macro, to keep the const of @head.
  */
-static inline
-struct cds_lfs_node *___cds_lfs_head_node(struct cds_lfs_head *head)
-{
-	return head ? &head->node : NULL;
-}
+#define ___cds_lfs_head_node(head)					\
+	__extension__							\
+	({								\
+		__typeof__(head) _________head = (head);		\
+		_________head ? &_________head->node : NULL;		\
+	})
 
 struct __cds_lfs_stack {
 	struct cds_lfs_head *head;

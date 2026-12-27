@@ -55,10 +55,28 @@ static DEFINE_URCU_TLS(struct my_tls_struct, my_tls_struct);
 
 static void test_lfstack(void)
 {
+	const struct cds_lfs_head *head;
+	const struct cds_lfs_node *iter;
+	struct cds_lfs_node node;
 	struct cds_lfs_stack s;
+	int count = 0;
 
 	cds_lfs_init(&s);
 	ok(cds_lfs_empty(&s), "cds_lfs_empty");
+
+	/* The iterator accepts a const head. */
+	cds_lfs_node_init(&node);
+	(void) cds_lfs_push(&s, &node);
+	head = __cds_lfs_pop_all(&s);
+	cds_lfs_for_each(head, iter)
+		count++;
+	ok(count == 1, "cds_lfs_for_each on a const head");
+
+	/* The iterator evaluates the head once: it does not pop twice. */
+	(void) cds_lfs_push(&s, &node);
+	cds_lfs_for_each(__cds_lfs_pop_all(&s), iter)
+		count++;
+	ok(count == 2, "cds_lfs_for_each evaluates the head once");
 }
 
 static void test_wfstack(void)
@@ -151,7 +169,7 @@ void test_build_rcu_pointer_const(void)
 
 int main(void)
 {
-	plan_tests(9);
+	plan_tests(11);
 
 	test_lfstack();
 	test_wfstack();
