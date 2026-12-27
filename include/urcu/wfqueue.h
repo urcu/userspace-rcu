@@ -12,10 +12,6 @@
 #include <pthread.h>
 #include <urcu/compiler.h>
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 #ifndef CDS_WFQ_DEPRECATED
 #define CDS_WFQ_DEPRECATED	\
 	CDS_DEPRECATED("urcu/wfqueue.h is deprecated. Please use urcu/wfcqueue.h instead.")
@@ -41,8 +37,14 @@ struct cds_wfq_queue {
 };
 
 #ifdef _LGPL_SOURCE
-
 #include <urcu/static/wfqueue.h>
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#ifdef _LGPL_SOURCE
 
 static inline CDS_WFQ_DEPRECATED
 void cds_wfq_node_init(struct cds_wfq_node *node)

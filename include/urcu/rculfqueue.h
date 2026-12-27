@@ -10,10 +10,6 @@
  */
 
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 struct cds_lfq_queue_rcu;
 struct rcu_head;
 
@@ -29,8 +25,14 @@ struct cds_lfq_queue_rcu {
 };
 
 #ifdef _LGPL_SOURCE
-
 #include <urcu/static/rculfqueue.h>
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#ifdef _LGPL_SOURCE
 
 #define cds_lfq_node_init_rcu		_cds_lfq_node_init_rcu
 #define cds_lfq_init_rcu		_cds_lfq_init_rcu

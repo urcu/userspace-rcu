@@ -15,10 +15,6 @@
 #include <urcu/compiler.h>
 #include <urcu/arch.h>
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /*
  * Concurrent queue with wait-free enqueue/blocking dequeue.
  *
@@ -173,8 +169,14 @@ struct cds_wfcq_tail {
 };
 
 #ifdef _LGPL_SOURCE
-
 #include <urcu/static/wfcqueue.h>
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#ifdef _LGPL_SOURCE
 
 #define cds_wfcq_node_init		_cds_wfcq_node_init
 #define cds_wfcq_init			_cds_wfcq_init

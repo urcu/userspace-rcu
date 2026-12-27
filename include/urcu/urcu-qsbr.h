@@ -30,10 +30,6 @@
 #include <urcu/pointer.h>
 #include <urcu/urcu-poll.h>
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 #include <urcu/map/urcu-qsbr.h>
 
 #ifdef RCU_DEBUG	/* For backward compatibility */
@@ -49,8 +45,14 @@ extern "C" {
  */
 
 #ifdef _LGPL_SOURCE
-
 #include <urcu/static/urcu-qsbr.h>
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#ifdef _LGPL_SOURCE
 
 /*
  * Mappings for static use of the userspace RCU library.

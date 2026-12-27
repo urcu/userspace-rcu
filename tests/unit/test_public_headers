@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+
+# SPDX-FileCopyrightText: 2026 Mathieu Desnoyers <mathieu.desnoyers@efficios.com>
+#
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+# Compile each public header alone, in C and in C++, with and without
+# _LGPL_SOURCE. The order in which an application includes them must not
+# matter.
+
+if [ "x${URCU_TESTS_SRCDIR:-}" != "x" ]; then
+	UTILSSH="$URCU_TESTS_SRCDIR/utils/utils.sh"
+else
+	UTILSSH="$(dirname "$0")/../utils/utils.sh"
+fi
+
+# shellcheck source=../utils/utils.sh
+source "$UTILSSH"
+
+# shellcheck source=../../utils/tap.sh
+source "$URCU_TESTS_SRCDIR/utils/tap.sh"
+
+INCLUDE_DIR="$URCU_TESTS_SRCDIR/../include"
+BUILD_INCLUDE_DIR="$URCU_TESTS_BUILDDIR/../include"
+
+# These hold a command and its arguments, so compile() does not quote them.
+CC_CMD="${URCU_TESTS_CC:-cc} ${URCU_TESTS_CFLAGS:-}"
+CXX_CMD="${URCU_TESTS_CXX:-c++} ${URCU_TESTS_CXXFLAGS:-}"
+
+# Compile a program which only includes HEADER. Print the messages of the
+# compiler, and return its exit status.
+#
+# Usage: compile LANGUAGE HEADER [OPTION]...
+compile() {
+	local lang="$1" header="$2" cmd="$CC_CMD"
+
+	shift 2
+	if [ "$lang" == "c++" ]; then
+		cmd="$CXX_CMD"
+	fi
+	# shellcheck disable=SC2086
+	echo "#include <$header>" | $cmd "$@" -I"$BUILD_INCLUDE_DIR" \
+		-I"$INCLUDE_DIR" -fsyntax-only -x "$lang" - 2>&1
+}
+
+# Leave out the subdirectories of urcu/. The headers of urcu/ include their
+# files. config.h is not installed.
+HEADERS=$(cd "$INCLUDE_DIR" && ls ./*.h urcu/*.h | sed 's,^\./,,' |
+	grep -v '^config\.h$')
+
+for lang in c c++; do
+	if ! compile "$lang" stddef.h > /dev/null; then
+		plan_skip_all "Needs a working $lang compiler"
+	fi
+done
+
+# shellcheck disable=SC2086
+plan_tests $(($(echo $HEADERS | wc -w) * 4))
+
+for header in $HEADERS; do
+	for lang in c c++; do
+		for option in "" -D_LGPL_SOURCE; do
+			output=$(compile "$lang" "$header" $option)
+			ret=$?
+			ok $ret "Compile $header alone in $lang $option"
+			if [ $ret -ne 0 ]; then
+				diag "$output"
+			fi
+		done
+	done
+done

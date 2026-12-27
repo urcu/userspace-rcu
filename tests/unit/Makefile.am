@@ -8,6 +8,8 @@ LOG_DRIVER_FLAGS = --merge --comments
 LOG_DRIVER = env AM_TAP_AWK='$(AWK)' \
 	URCU_TESTS_SRCDIR='$(abs_top_srcdir)/tests' \
 	URCU_TESTS_BUILDDIR='$(abs_top_builddir)/tests' \
+	URCU_TESTS_CC='$(CC)' URCU_TESTS_CFLAGS='$(CPPFLAGS) $(CFLAGS)' \
+	URCU_TESTS_CXX='$(CXX)' URCU_TESTS_CXXFLAGS='$(CPPFLAGS) $(CXXFLAGS)' \
 	$(SHELL) $(top_srcdir)/tests/utils/tap-driver.sh
 
 noinst_PROGRAMS = \
@@ -52,7 +54,8 @@ dist_noinst_SCRIPTS = \
 	test_get_cpu_mask_from_sysfs \
 	test_get_cpu_mask_from_sysfs_cxx \
 	test_get_max_cpuid_from_sysfs \
-	test_get_max_cpuid_from_sysfs_cxx
+	test_get_max_cpuid_from_sysfs_cxx \
+	test_public_headers
 
 TESTS = \
 	test_align \
@@ -70,6 +73,7 @@ TESTS = \
 	test_get_possible_cpus_array_len_cxx \
 	test_lfht_alloc \
 	test_hlist \
+	test_public_headers \
 	test_rculfhash_count \
 	test_rculfhash_resize \
 	test_rculist \

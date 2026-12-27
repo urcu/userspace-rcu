@@ -11,10 +11,6 @@
 
 #include <urcu/compiler.h>
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 #ifndef CDS_LFS_RCU_DEPRECATED
 #define CDS_LFS_RCU_DEPRECATED	\
 	CDS_DEPRECATED("urcu/rculfstack.h is deprecated. Please use urcu/lfstack.h instead.")
@@ -29,8 +25,14 @@ struct cds_lfs_stack_rcu {
 };
 
 #ifdef _LGPL_SOURCE
-
 #include <urcu/static/rculfstack.h>
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#ifdef _LGPL_SOURCE
 
 static inline CDS_LFS_RCU_DEPRECATED
 void cds_lfs_node_init_rcu(struct cds_lfs_node_rcu *node)

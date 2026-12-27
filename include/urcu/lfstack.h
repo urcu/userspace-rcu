@@ -9,10 +9,6 @@
  * Userspace RCU library - Lock-Free Stack
  */
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 #include <stdbool.h>
 #include <pthread.h>
 
@@ -104,8 +100,14 @@ typedef union {
 #endif
 
 #ifdef _LGPL_SOURCE
-
 #include <urcu/static/lfstack.h>
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#ifdef _LGPL_SOURCE
 
 #define cds_lfs_node_init		_cds_lfs_node_init
 #define cds_lfs_init			_cds_lfs_init

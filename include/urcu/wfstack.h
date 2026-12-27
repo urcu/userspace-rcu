@@ -13,10 +13,6 @@
 #include <stdbool.h>
 #include <urcu/compiler.h>
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /*
  * Stack with wait-free push, blocking traversal.
  *
@@ -106,8 +102,14 @@ typedef union {
 #endif
 
 #ifdef _LGPL_SOURCE
-
 #include <urcu/static/wfstack.h>
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#ifdef _LGPL_SOURCE
 
 #define cds_wfs_node_init		_cds_wfs_node_init
 #define cds_wfs_init			_cds_wfs_init

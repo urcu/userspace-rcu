@@ -20,10 +20,6 @@
 #include <urcu/compiler.h>
 #include <urcu/system.h>
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 #define UATOMIC_HAS_ATOMIC_BYTE
 #define UATOMIC_HAS_ATOMIC_SHORT
 #define UATOMIC_HAS_ATOMIC_INT
@@ -33,6 +29,10 @@ extern "C" {
 
 /* Must be included after the UATOMIC_HAS_ATOMIC_* defines. */
 #include <urcu/uatomic/uassert.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /*
  * Derived from AO_compare_and_swap() and AO_test_and_set_full().

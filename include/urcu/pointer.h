@@ -16,13 +16,15 @@
 #include <urcu/arch.h>
 #include <urcu/uatomic.h>
 
+#if defined(_LGPL_SOURCE) || defined(URCU_INLINE_SMALL_FUNCTIONS)
+#include <urcu/static/pointer.h>
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 #if defined(_LGPL_SOURCE) || defined(URCU_INLINE_SMALL_FUNCTIONS)
-
-#include <urcu/static/pointer.h>
 
 /*
  * rcu_dereference(ptr)
