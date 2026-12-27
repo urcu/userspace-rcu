@@ -56,6 +56,16 @@ struct cds_lfs_head {
 	struct cds_lfs_node node;
 };
 
+/*
+ * Return the node of @head, or NULL if @head is NULL. &head->node is undefined
+ * behavior when @head is NULL.
+ */
+static inline
+struct cds_lfs_node *___cds_lfs_head_node(struct cds_lfs_head *head)
+{
+	return head ? &head->node : NULL;
+}
+
 struct __cds_lfs_stack {
 	struct cds_lfs_head *head;
 };
@@ -237,7 +247,7 @@ extern struct cds_lfs_head *__cds_lfs_pop_all(cds_lfs_stack_ptr_t s);
  * consistent, but no other memory ordering is ensured.
  */
 #define cds_lfs_for_each(__head, __node)	\
-	for (__node = &__head->node;		\
+	for (__node = ___cds_lfs_head_node(__head);	\
 		__node != NULL;			\
 		__node = __node->next)
 
@@ -253,7 +263,8 @@ extern struct cds_lfs_head *__cds_lfs_pop_all(cds_lfs_stack_ptr_t s);
  * consistent, but no other memory ordering is ensured.
  */
 #define cds_lfs_for_each_safe(__head, __node, __n)			   \
-	for (__node = &__head->node, __n = (__node ? __node->next : NULL); \
+	for (__node = ___cds_lfs_head_node(__head),			   \
+			__n = (__node ? __node->next : NULL);		   \
 		__node != NULL;						   \
 		__node = __n, __n = (__node ? __node->next : NULL))
 

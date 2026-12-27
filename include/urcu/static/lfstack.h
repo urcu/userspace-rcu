@@ -150,7 +150,7 @@ bool _cds_lfs_push(cds_lfs_stack_ptr_t u_s,
 		 * node->next is still private at this point, no need to
 		 * perform a uatomic_store().
 		 */
-		node->next = &head->node;
+		node->next = ___cds_lfs_head_node(head);
 		/*
 		 * uatomic_cmpxchg() implicit memory barrier orders earlier
 		 * stores to node before publication.
@@ -205,7 +205,8 @@ struct cds_lfs_node *___cds_lfs_pop(cds_lfs_stack_ptr_t u_s)
 		 * cds_lfs_push.
 		 */
 		next = uatomic_load(&head->node.next);
-		next_head = caa_container_of(next,
+		/* next is NULL for the last node. */
+		next_head = caa_container_of_check_null(next,
 				struct cds_lfs_head, node);
 		if (uatomic_cmpxchg_mo(&s->head, head, next_head,
 					CMM_SEQ_CST, CMM_SEQ_CST) == head) {
