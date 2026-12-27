@@ -100,6 +100,14 @@ Clang version 3.0 (based on LLVM 3.0) is supported.
 Glibc >= 2.4 should work but the older version we test against is
 currently 2.17.
 
+With a strict C standard, such as `-std=c99` or `-std=c11`, the
+application must define `_DEFAULT_SOURCE` before it includes any header,
+for example with `-D_DEFAULT_SOURCE`. Otherwise, glibc does not declare
+functions which the liburcu headers use on some architectures. Glibc
+versions before 2.19 do not support `_DEFAULT_SOURCE`: define
+`_GNU_SOURCE` for them. The GNU standards, such as `-std=gnu99`, do not
+need this.
+
 
 Build system
 ------------

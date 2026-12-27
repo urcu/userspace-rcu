@@ -82,6 +82,9 @@ if grep -q '^#define CONFIG_RCU_USE_ATOMIC_BUILTINS' \
 		"$BUILD_INCLUDE_DIR/urcu/config.h"; then
 	STRICT_C="-std=c11"
 fi
+# With a strict standard, glibc needs _DEFAULT_SOURCE to declare functions such
+# as clock_gettime(). The README asks the applications to define it.
+STRICT_C="$STRICT_C -D_DEFAULT_SOURCE"
 # Some compilers only warn about a function which is not declared.
 STRICT_C="$STRICT_C -Werror=implicit-function-declaration"
 
