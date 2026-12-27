@@ -287,8 +287,9 @@ the grace period has completed, false otherwise.
     and `liburcu-bp`, debug builds (`--enable-rcu-debug`) abort on such
     a call. They abort even when the queue is not full.
   - The other `urcu_<flavor>_defer_*()` functions must not be called within
-    a read-side critical section either, because they can also wait for a
-    grace period.
+    a read-side critical section either. They can wait for a grace
+    period, or for a mutex whose owner waits for one. The same debug
+    builds abort on such a call, even when no callback is queued.
   - With `liburcu-qsbr`, each `urcu_qsbr_defer_*()` function can act as a
     quiescent state of the calling thread, including
     `urcu_qsbr_defer_rcu()`. After the call, do not use RCU-protected

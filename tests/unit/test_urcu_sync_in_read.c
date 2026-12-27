@@ -6,9 +6,10 @@
  * Userspace RCU library - test calls which wait for a grace period, from
  * outside and from inside a read-side critical section.
  *
- * Test synchronize_rcu(), rcu_barrier() and defer_rcu(). Outside of a
- * read-side critical section, each call must return. Inside one, each call
- * must abort. The abort needs a library built with the debug checks, so
+ * Test synchronize_rcu(), rcu_barrier(), defer_rcu() and the liburcu-defer
+ * calls which take its mutexes. Outside of a read-side critical section,
+ * each call must return. Inside one, each call must abort, even with no
+ * callback queued. The abort needs a library built with the debug checks, so
  * the inside cases are skipped without them.
  *
  * Each call runs in its own child process, so that an abort or a hang does
@@ -46,7 +47,7 @@
 
 #include "tap.h"
 
-#define NR_TESTS	6
+#define NR_TESTS	(2 * NR_WAIT_KINDS)
 
 /* Bound each child: without the check, synchronize_rcu() never returns. */
 #define CHILD_TIMEOUT_S	10
@@ -61,16 +62,26 @@
 # define LIB_DEBUG_CHECKS	0
 #endif
 
+/* WAIT_DEFER_RCU and the kinds after it use liburcu-defer. */
 enum wait_kind {
 	WAIT_SYNCHRONIZE_RCU,
 	WAIT_RCU_BARRIER,
 	WAIT_DEFER_RCU,
+	WAIT_DEFER_BARRIER,
+	WAIT_DEFER_BARRIER_THREAD,
+	WAIT_DEFER_UNREGISTER,
+	WAIT_DEFER_REGISTER,
+	NR_WAIT_KINDS,
 };
 
 static const char *wait_name[] = {
 	[WAIT_SYNCHRONIZE_RCU] = "synchronize_rcu()",
 	[WAIT_RCU_BARRIER] = "rcu_barrier()",
 	[WAIT_DEFER_RCU] = "defer_rcu()",
+	[WAIT_DEFER_BARRIER] = "rcu_defer_barrier()",
+	[WAIT_DEFER_BARRIER_THREAD] = "rcu_defer_barrier_thread()",
+	[WAIT_DEFER_UNREGISTER] = "rcu_defer_unregister_thread()",
+	[WAIT_DEFER_REGISTER] = "rcu_defer_register_thread()",
 };
 
 static void noop_cb(void *p __attribute__((unused)))
@@ -89,6 +100,21 @@ static void do_wait(enum wait_kind kind)
 	case WAIT_DEFER_RCU:
 		defer_rcu(noop_cb, NULL);
 		break;
+	case WAIT_DEFER_BARRIER:
+		rcu_defer_barrier();
+		break;
+	case WAIT_DEFER_BARRIER_THREAD:
+		rcu_defer_barrier_thread();
+		break;
+	case WAIT_DEFER_UNREGISTER:
+		rcu_defer_unregister_thread();
+		break;
+	case WAIT_DEFER_REGISTER:
+		if (rcu_defer_register_thread())
+			_exit(2);
+		break;
+	case NR_WAIT_KINDS:
+		break;
 	}
 }
 
@@ -101,14 +127,15 @@ static void child(enum wait_kind kind, int in_read_side)
 	alarm(CHILD_TIMEOUT_S);
 
 	rcu_register_thread();
-	if (kind == WAIT_DEFER_RCU && rcu_defer_register_thread())
+	if (kind >= WAIT_DEFER_RCU && kind != WAIT_DEFER_REGISTER
+			&& rcu_defer_register_thread())
 		_exit(2);
 	if (in_read_side)
 		rcu_read_lock();
 	do_wait(kind);
 	if (in_read_side)
 		rcu_read_unlock();
-	if (kind == WAIT_DEFER_RCU) {
+	if (kind >= WAIT_DEFER_RCU && kind != WAIT_DEFER_UNREGISTER) {
 		rcu_defer_barrier();
 		rcu_defer_unregister_thread();
 	}
@@ -173,17 +200,17 @@ static void test_inside(enum wait_kind kind)
 
 int main(void)
 {
+	int kind;
+
 	plan_tests(NR_TESTS);
 
-	test_outside(WAIT_SYNCHRONIZE_RCU);
-	test_outside(WAIT_RCU_BARRIER);
-	test_outside(WAIT_DEFER_RCU);
+	for (kind = 0; kind < NR_WAIT_KINDS; kind++)
+		test_outside((enum wait_kind) kind);
 
-	skip_start(!LIB_DEBUG_CHECKS, 3,
+	skip_start(!LIB_DEBUG_CHECKS, NR_WAIT_KINDS,
 			"read-side checks need --enable-rcu-debug without NDEBUG");
-	test_inside(WAIT_SYNCHRONIZE_RCU);
-	test_inside(WAIT_RCU_BARRIER);
-	test_inside(WAIT_DEFER_RCU);
+	for (kind = 0; kind < NR_WAIT_KINDS; kind++)
+		test_inside((enum wait_kind) kind);
 	skip_end();
 
 	return exit_status();

@@ -152,9 +152,9 @@ static void _mutex_lock_defer(pthread_mutex_t *mutex)
  * until it has the mutex. This is a quiescent state of the calling thread.
  *
  * In the other flavors, only a read-side critical section delays the grace
- * period. The caller must not be in one. Do not check the state of the thread
- * there: in the bp flavor, _rcu_read_ongoing() would register the defer thread
- * as a reader.
+ * period. The caller must not be in one, and debug builds check this. Do not
+ * use _rcu_read_ongoing() here: in the bp flavor, it would register the defer
+ * thread as a reader.
  */
 static void mutex_lock_defer(pthread_mutex_t *mutex)
 {
@@ -167,6 +167,7 @@ static void mutex_lock_defer(pthread_mutex_t *mutex)
 	if (was_online)
 		rcu_thread_online();
 #else
+	urcu_assert_not_in_read_side();
 	_mutex_lock_defer(mutex);
 #endif
 }

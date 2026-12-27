@@ -36,7 +36,9 @@ extern "C" {
  * abort on such a call. They abort even when the queue is not full.
  *
  * The other functions below must not be called within a RCU read-side critical
- * section either, because they can also wait for a grace period.
+ * section either. They can wait for a grace period, or for a mutex whose owner
+ * waits for one. The same debug builds abort on such a call, even when no
+ * callback is queued.
  *
  * With the QSBR flavor, each function below can act as a quiescent state of
  * the calling thread, including defer_rcu(). After the call, do not use
