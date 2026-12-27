@@ -35,7 +35,11 @@ void cds_hlist_del_rcu(struct cds_hlist_node *elem)
 {
 	if (elem->next)
 		elem->next->pprev = elem->pprev;
-	uatomic_store(elem->pprev, elem->next);
+	/*
+	 * Publish the next element: readers now reach it through this
+	 * pointer, and no longer through @elem.
+	 */
+	rcu_assign_pointer(*elem->pprev, elem->next);
 }
 
 /*
