@@ -79,8 +79,8 @@ extern void *rcu_cmpxchg_pointer_sym(void **p, void *old, void *_new);
 		__typeof__(*(p)) _________pnew = (_new);		     \
 		__typeof__(*(p)) _________p1 = URCU_FORCE_CAST(__typeof__(*(p)), \
 			rcu_cmpxchg_pointer_sym(URCU_FORCE_CAST(void **, p), \
-						_________pold,		     \
-						_________pnew));	     \
+				URCU_FORCE_CAST(void *, _________pold),	     \
+				URCU_FORCE_CAST(void *, _________pnew)));    \
 		(_________p1);						     \
 	})
 
@@ -91,7 +91,7 @@ extern void *rcu_xchg_pointer_sym(void **p, void *v);
 		__typeof__(*(p)) _________pv = (v);		             \
 		__typeof__(*(p)) _________p1 = URCU_FORCE_CAST(__typeof__(*(p)), \
 			rcu_xchg_pointer_sym(URCU_FORCE_CAST(void **, p),    \
-					     _________pv));		     \
+				URCU_FORCE_CAST(void *, _________pv)));	     \
 		(_________p1);						     \
 	})
 
@@ -106,7 +106,7 @@ extern void *rcu_set_pointer_sym(void **p, void *v);
 	do {								     \
 		__typeof__(*(p)) _________pv = (v);		             \
 		(void) rcu_set_pointer_sym(URCU_FORCE_CAST(void **, p),	     \
-					    _________pv);		     \
+				URCU_FORCE_CAST(void *, _________pv));	     \
 	} while (0)
 
 #endif /* !(defined(_LGPL_SOURCE) || defined(URCU_INLINE_SMALL_FUNCTIONS)) */

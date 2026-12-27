@@ -121,9 +121,37 @@ void test_build_rcu_dereference(void)
 	(void) rcu_dereference(clear_const);
 }
 
+/* The pointed-to type can be const or volatile. */
+static
+void test_build_rcu_pointer_const(void)
+{
+	static const struct a_clear_struct value = { 1 };
+	static const struct a_clear_struct *p_const;
+	static volatile struct a_clear_struct *p_volatile;
+	const struct a_clear_struct *old_const;
+	volatile struct a_clear_struct *old_volatile;
+
+	rcu_assign_pointer(p_const, &value);
+	ok(rcu_dereference(p_const) == &value, "rcu_assign_pointer to const");
+	rcu_set_pointer(&p_const, NULL);
+	ok(rcu_dereference(p_const) == NULL, "rcu_set_pointer to const");
+	old_const = rcu_cmpxchg_pointer(&p_const, NULL, &value);
+	ok(old_const == NULL && rcu_dereference(p_const) == &value,
+		"rcu_cmpxchg_pointer to const");
+	old_const = rcu_xchg_pointer(&p_const, NULL);
+	ok(old_const == &value && rcu_dereference(p_const) == NULL,
+		"rcu_xchg_pointer to const");
+
+	rcu_assign_pointer(p_volatile, NULL);
+	old_volatile = rcu_cmpxchg_pointer(&p_volatile, NULL, NULL);
+	ok(old_volatile == NULL, "rcu_cmpxchg_pointer to volatile");
+	old_volatile = rcu_xchg_pointer(&p_volatile, NULL);
+	ok(old_volatile == NULL, "rcu_xchg_pointer to volatile");
+}
+
 int main(void)
 {
-	plan_tests(3);
+	plan_tests(9);
 
 	test_lfstack();
 	test_wfstack();
@@ -131,6 +159,7 @@ int main(void)
 	test_build_cds_list_head_init();
 	test_urcu_tls();
 	test_build_rcu_dereference();
+	test_build_rcu_pointer_const();
 
 	return exit_status();
 }
