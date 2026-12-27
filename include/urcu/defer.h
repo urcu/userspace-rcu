@@ -43,6 +43,19 @@ extern "C" {
  * With the QSBR flavor, each function below can act as a quiescent state of
  * the calling thread, including defer_rcu(). After the call, do not use
  * RCU-protected pointers which were read before it.
+ *
+ * A callback queued with defer_rcu() runs in the defer thread, which the
+ * library creates. It can also run in a thread which calls defer_rcu(),
+ * rcu_defer_barrier(), rcu_defer_barrier_thread() or
+ * rcu_defer_unregister_thread(). An internal mutex is held while it runs. So
+ * a callback must not:
+ *
+ * - call the functions below,
+ * - take a lock which a thread can hold while that thread calls one of them.
+ *
+ * With the QSBR, mb and memb flavors, a callback must not read RCU-protected
+ * data other than its argument, even within a read-side critical section. The
+ * defer thread is not a registered reader, so grace periods do not wait for it.
  */
 
 extern void defer_rcu(void (*fct)(void *p), void *p);

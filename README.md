@@ -294,6 +294,15 @@ the grace period has completed, false otherwise.
     quiescent state of the calling thread, including
     `urcu_qsbr_defer_rcu()`. After the call, do not use RCU-protected
     pointers which were read before it.
+  - The library holds an internal mutex while it runs the callbacks
+    queued with `urcu_<flavor>_defer_rcu()`. The `defer` functions take
+    the same mutex. So a callback must not call them: this can deadlock
+    or crash. It must not take a lock which a thread can hold while that
+    thread calls a `defer` function: this can deadlock.
+  - With `liburcu-qsbr`, `liburcu-mb` and `liburcu-memb`, a callback must
+    not read RCU-protected data other than its argument, even within a
+    read-side critical section. The callback can run in a thread which is
+    not a registered reader. Grace periods do not wait for such a thread.
   - Requires that `urcu_<flavor>_defer_barrier()` must be called in
     library destructor if a library queues callbacks and is expected to
     be unloaded with `dlclose()`.
