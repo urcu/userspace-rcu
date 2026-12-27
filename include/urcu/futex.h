@@ -23,6 +23,8 @@
 
 # include <unistd.h>
 # include <errno.h>
+/* With -std=c99, time.h does not define struct timespec. sched.h does. */
+# include <sched.h>
 # include <urcu/compiler.h>
 # include <urcu/arch.h>
 # include <urcu/assert.h>
@@ -72,6 +74,14 @@ extern int compat_futex_async(int32_t *uaddr, int op, int32_t val,
 		const struct timespec *timeout, int32_t *uaddr2, int32_t val3);
 
 #if (defined(__linux__) && defined(__NR_futex))
+
+# ifndef __cplusplus
+/*
+ * With a strict C standard, for example -std=c11, unistd.h does not declare
+ * syscall(). C++ compilers define _GNU_SOURCE, and unistd.h then declares it.
+ */
+extern long syscall(long number, ...);
+# endif
 
 static inline int futex(int32_t *uaddr, int op, int32_t val,
 		const struct timespec *timeout, int32_t *uaddr2, int32_t val3)

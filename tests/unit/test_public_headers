@@ -6,7 +6,7 @@
 
 # Compile each public header alone, in C and in C++, with and without
 # _LGPL_SOURCE. The order in which an application includes them must not
-# matter.
+# matter. In C, also compile them with a strict standard.
 
 if [ "x${URCU_TESTS_SRCDIR:-}" != "x" ]; then
 	UTILSSH="$URCU_TESTS_SRCDIR/utils/utils.sh"
@@ -54,18 +54,37 @@ for lang in c c++; do
 	fi
 done
 
+# Usage: test_header LANGUAGE HEADER [OPTION]...
+test_header() {
+	local output ret
+
+	output=$(compile "$@")
+	ret=$?
+	ok $ret "Compile a header alone: $*"
+	if [ $ret -ne 0 ]; then
+		diag "$output"
+	fi
+}
+
+# liburcu supports C99, but its atomic builtins need C11.
+STRICT_C="-std=c99"
+if grep -q '^#define CONFIG_RCU_USE_ATOMIC_BUILTINS' \
+		"$BUILD_INCLUDE_DIR/urcu/config.h"; then
+	STRICT_C="-std=c11"
+fi
+# Some compilers only warn about a function which is not declared.
+STRICT_C="$STRICT_C -Werror=implicit-function-declaration"
+
 # shellcheck disable=SC2086
-plan_tests $(($(echo $HEADERS | wc -w) * 4))
+plan_tests $(($(echo $HEADERS | wc -w) * 6))
 
 for header in $HEADERS; do
-	for lang in c c++; do
-		for option in "" -D_LGPL_SOURCE; do
-			output=$(compile "$lang" "$header" $option)
-			ret=$?
-			ok $ret "Compile $header alone in $lang $option"
-			if [ $ret -ne 0 ]; then
-				diag "$output"
-			fi
-		done
+	for option in "" -D_LGPL_SOURCE; do
+		# shellcheck disable=SC2086
+		test_header c "$header" $option
+		# shellcheck disable=SC2086
+		test_header c "$header" $STRICT_C $option
+		# shellcheck disable=SC2086
+		test_header c++ "$header" $option
 	done
 done
