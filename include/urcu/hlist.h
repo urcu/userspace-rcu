@@ -20,8 +20,12 @@ struct cds_hlist_head {
 	struct cds_hlist_node *next;
 };
 
+/*
+ * @pprev points to the next field of the previous element. For the first
+ * element, it points to the next field of the list head.
+ */
 struct cds_hlist_node {
-	struct cds_hlist_node *next, *prev;
+	struct cds_hlist_node *next, **pprev;
 };
 
 /* Initialize a new list head. */
@@ -53,9 +57,9 @@ void cds_hlist_add_head(struct cds_hlist_node *newp,
 		struct cds_hlist_head *head)
 {
 	if (head->next)
-		head->next->prev = newp;
+		head->next->pprev = &newp->next;
 	newp->next = head->next;
-	newp->prev = (struct cds_hlist_node *) head;
+	newp->pprev = &head->next;
 	head->next = newp;
 }
 
@@ -64,13 +68,8 @@ static inline
 void cds_hlist_del(struct cds_hlist_node *elem)
 {
 	if (elem->next)
-		elem->next->prev = elem->prev;
-	/*
-	 * elem->prev can point to the list head, which has another type. The
-	 * next pointer is the first member of both types. Store through a
-	 * pointer to this member, to comply with strict aliasing.
-	 */
-	*(struct cds_hlist_node **) elem->prev = elem->next;
+		elem->next->pprev = elem->pprev;
+	*elem->pprev = elem->next;
 }
 
 #define cds_hlist_for_each(pos, head) \

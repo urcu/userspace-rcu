@@ -23,9 +23,9 @@ void cds_hlist_add_head_rcu(struct cds_hlist_node *newp,
 		struct cds_hlist_head *head)
 {
 	newp->next = head->next;
-	newp->prev = (struct cds_hlist_node *)head;
+	newp->pprev = &head->next;
 	if (head->next)
-		head->next->prev = newp;
+		head->next->pprev = &newp->next;
 	rcu_assign_pointer(head->next, newp);
 }
 
@@ -34,8 +34,8 @@ static inline
 void cds_hlist_del_rcu(struct cds_hlist_node *elem)
 {
 	if (elem->next)
-		elem->next->prev = elem->prev;
-	uatomic_store(&elem->prev->next, elem->next);
+		elem->next->pprev = elem->pprev;
+	uatomic_store(elem->pprev, elem->next);
 }
 
 /*
