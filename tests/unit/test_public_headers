@@ -66,13 +66,15 @@ done
 
 # Usage: test_header LANGUAGE HEADER [OPTION]...
 test_header() {
-	local output ret
+	local output ret line
 
 	output=$(compile "$@")
 	ret=$?
 	ok $ret "Compile a header alone: $*"
 	if [ $ret -ne 0 ]; then
-		diag "$output"
+		while IFS= read -r line; do
+			diag "${line:- }"
+		done <<< "$output"
 	fi
 }
 
