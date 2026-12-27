@@ -280,6 +280,11 @@
 #define DEFAULT_SPLIT_COUNT_MASK	0xFUL
 #define CHAIN_LEN_TARGET		1
 #define CHAIN_LEN_RESIZE_THRESHOLD	3
+/*
+ * Without CDS_LFHT_ACCOUNTING, long chains expand a table up to
+ * (1 << CHAIN_GROWTH_MAX_ORDER) buckets.
+ */
+#define CHAIN_GROWTH_MAX_ORDER		18
 
 /*
  * Define the minimum table size.
@@ -851,28 +856,30 @@ void check_resize(struct cds_lfht *ht, unsigned long size, uint32_t chain_len)
 		dbg_printf("WARNING: large chain length: %u.\n",
 			   chain_len);
 	if (chain_len >= CHAIN_LEN_RESIZE_THRESHOLD) {
-		int growth;
+		int growth, max_order;
 
 		/*
 		 * Ideal growth calculated based on chain length.
 		 */
 		growth = cds_lfht_get_count_order_u32(chain_len
 				- (CHAIN_LEN_TARGET - 1));
-		if ((ht->flags & CDS_LFHT_ACCOUNTING)
-				&& (size << growth)
-					>= (1UL << (COUNT_COMMIT_ORDER
-						+ split_count_order))) {
-			/*
-			 * If ideal growth expands the hash table size
-			 * beyond the "small hash table" sizes, use the
-			 * maximum small hash table size to attempt
-			 * expanding the hash table. This only applies
-			 * when node accounting is available, otherwise
-			 * the chain length is used to expand the hash
-			 * table in every case.
-			 */
-			growth = COUNT_COMMIT_ORDER + split_count_order
-				- cds_lfht_get_count_order_ulong(size);
+		/*
+		 * Long chains only expand the table up to a maximum
+		 * size. A long chain does not show that the table is
+		 * full: hashes which share many low bits stay in one
+		 * chain even in a very large table.
+		 *
+		 * With CDS_LFHT_ACCOUNTING, only the node count expands
+		 * the table beyond the maximum "small hash table" size.
+		 * Without it, there is no node count: the table stops
+		 * growing at a fixed size.
+		 */
+		if (ht->flags & CDS_LFHT_ACCOUNTING)
+			max_order = COUNT_COMMIT_ORDER + split_count_order;
+		else
+			max_order = CHAIN_GROWTH_MAX_ORDER;
+		if ((size << growth) >= (1UL << max_order)) {
+			growth = max_order - cds_lfht_get_count_order_ulong(size);
 			if (growth <= 0)
 				return;
 		}

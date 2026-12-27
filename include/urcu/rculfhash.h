@@ -190,6 +190,11 @@ struct cds_lfht *_cds_lfht_new_with_alloc(unsigned long init_size,
  * @flags: Hash table creation flags (can be combined with bitwise or: '|').
  *           0: no flags.
  *           CDS_LFHT_AUTO_RESIZE: Automatically resize the hash table.
+ *                                 Without CDS_LFHT_ACCOUNTING, the table
+ *                                 never shrinks automatically, and only
+ *                                 grows up to 262144 buckets. Use
+ *                                 CDS_LFHT_ACCOUNTING for a table with
+ *                                 more nodes than this.
  *           CDS_LFHT_ACCOUNTING: Count the number of node addition
  *                                and removal in the table.
  * @flavor: Flavor of liburcu to use to synchronize the hash table
@@ -244,6 +249,11 @@ struct cds_lfht *cds_lfht_new_flavor(unsigned long init_size,
  * @flags: Hash table creation flags (can be combined with bitwise or: '|').
  *           0: no flags.
  *           CDS_LFHT_AUTO_RESIZE: Automatically resize the hash table.
+ *                                 Without CDS_LFHT_ACCOUNTING, the table
+ *                                 never shrinks automatically, and only
+ *                                 grows up to 262144 buckets. Use
+ *                                 CDS_LFHT_ACCOUNTING for a table with
+ *                                 more nodes than this.
  *           CDS_LFHT_ACCOUNTING: Count the number of node addition
  *                                and removal in the table.
  * @flavor: Flavor of liburcu to use to synchronize the hash table
@@ -305,6 +315,11 @@ struct cds_lfht *cds_lfht_new_with_flavor_alloc(unsigned long init_size,
  * @flags: Hash table creation flags (can be combined with bitwise or: '|').
  *           0: no flags.
  *           CDS_LFHT_AUTO_RESIZE: Automatically resize the hash table.
+ *                                 Without CDS_LFHT_ACCOUNTING, the table
+ *                                 never shrinks automatically, and only
+ *                                 grows up to 262144 buckets. Use
+ *                                 CDS_LFHT_ACCOUNTING for a table with
+ *                                 more nodes than this.
  *           CDS_LFHT_ACCOUNTING: Count the number of node addition
  *                                and removal in the table.
  * @attr: Optional resize worker thread attributes. NULL for default.
