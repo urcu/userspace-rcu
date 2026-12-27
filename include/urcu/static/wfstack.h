@@ -141,8 +141,13 @@ int _cds_wfs_push(cds_wfs_stack_ptr_t u_stack, struct cds_wfs_node *node)
 	/*
 	 * At this point, dequeuers see a NULL node->next, they should
 	 * busy-wait until node->next is set to old_head.
+	 *
+	 * CDS_WFS_END does not point to a stack head, so do not take the
+	 * address of its node.
 	 */
-	uatomic_store(&node->next, &old_head->node, CMM_RELEASE);
+	uatomic_store(&node->next, ___cds_wfs_end(old_head) ?
+			(struct cds_wfs_node *) CDS_WFS_END : &old_head->node,
+		CMM_RELEASE);
 	return !___cds_wfs_end(old_head);
 }
 
@@ -191,7 +196,10 @@ ___cds_wfs_pop(cds_wfs_stack_ptr_t u_stack, int *state, int blocking)
 		if (!blocking && next == CDS_WFS_WOULDBLOCK) {
 			return CDS_WFS_WOULDBLOCK;
 		}
-		new_head = caa_container_of(next, struct cds_wfs_head, node);
+		if (___cds_wfs_end(next))
+			new_head = CDS_WFS_END;
+		else
+			new_head = caa_container_of(next, struct cds_wfs_head, node);
 		if (uatomic_cmpxchg_mo(&s->head, head, new_head,
 					CMM_SEQ_CST, CMM_SEQ_CST) == head) {
 			if (state && ___cds_wfs_end(new_head))
@@ -392,7 +400,8 @@ _cds_wfs_pop_all_blocking(struct cds_wfs_stack *s)
 static inline struct cds_wfs_node *
 _cds_wfs_first(struct cds_wfs_head *head)
 {
-	if (___cds_wfs_end(head))
+	/* @head is NULL if the popped stack was empty. */
+	if (!head || ___cds_wfs_end(head))
 		return NULL;
 	return &head->node;
 }
