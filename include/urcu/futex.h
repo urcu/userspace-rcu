@@ -37,11 +37,14 @@
 
 # include <sys/types.h>
 # include <sys/umtx.h>
+# include <urcu/assert.h>
 
 #elif defined(__OpenBSD__)
 
 # include <sys/time.h>
 # include <sys/futex.h>
+# include <urcu/assert.h>
+# include <urcu/compiler.h>
 
 #endif
 
