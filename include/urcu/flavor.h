@@ -9,6 +9,8 @@
  * Userspace RCU header - rcu flavor declarations
  */
 
+#include <stdbool.h>
+
 #include <urcu/urcu-poll.h>
 
 #ifdef __cplusplus
