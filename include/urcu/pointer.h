@@ -117,6 +117,9 @@ extern void *rcu_set_pointer_sym(void **p, void *v);
  * Same as rcu_set_pointer, but takes the pointer to assign to rather than its
  * address as first parameter. Provided for compatibility with the Linux kernel
  * RCU semantic.
+ *
+ * Use it for each store which publishes @new, even if @new was already
+ * published through another pointer.
  */
 #define rcu_assign_pointer(p, v)	rcu_set_pointer((&p), (v))
 

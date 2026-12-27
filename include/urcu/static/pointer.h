@@ -248,6 +248,16 @@ static inline int cmm_ptr_eq(const void *a, const void *b)
  * them. It also makes sure the compiler does not reorder code initializing the
  * data structure before its publication.
  *
+ * Use it for each store which makes the data structure reachable by readers,
+ * even if an earlier rcu_assign_pointer() already published it elsewhere. The
+ * earlier store-release does not order the initialization before a later
+ * relaxed store, such as CMM_STORE_SHARED(). For example, cds_list_del_rcu()
+ * publishes the next element again.
+ *
+ * Each store which publishes the data structure then pairs with the
+ * rcu_dereference() which reads it. ThreadSanitizer can check this pairing. It
+ * cannot check an order which comes from a separate memory barrier.
+ *
  * Should match rcu_dereference().
  *
  * This macro is less than 10 lines long.  The intent is that this macro
